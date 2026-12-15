@@ -4,6 +4,15 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GeoPro — Inteligência Territorial &amp; Relevo 3D | Nerópolis (GO)</title>
+  <script>
+    // Guarda de sessao: redireciona imediatamente para login.html se nao autenticado
+    (function () {
+      const s = localStorage.getItem('geopro_sessao_v1') || sessionStorage.getItem('geopro_sessao_v1');
+      if (!s) {
+        window.location.replace('login.html');
+      }
+    })();
+  </script>
   <style>
     :root {
       --bg: #0b1220;
@@ -116,6 +125,43 @@
     .action-link:hover {
       background: #1f3252;
     }
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(20, 184, 166, 0.12);
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      padding: 4px 10px 4px 5px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .user-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #14b8a6, #0284c7);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .btn-logout {
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      background: rgba(248, 113, 113, 0.12);
+      color: #fca5a5;
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn-logout:hover {
+      background: rgba(248, 113, 113, 0.24);
+    }
     .kpi-strip {
       display: flex;
       flex-wrap: wrap;
@@ -183,8 +229,13 @@
       </nav>
 
       <div class="actions">
+        <div class="user-chip" id="user-chip" title="Usuário autenticado">
+          <span class="user-avatar" id="user-avatar">U</span>
+          <span id="user-nome">Usuário</span>
+        </div>
         <a id="btn-nova-aba" class="action-link" href="dados/neropolis/painel_territorial_neropolis.html" target="_blank" rel="noopener">↗ Tela cheia</a>
         <a class="action-link" href="https://github.com/NhanderuData/GeoPro" target="_blank" rel="noopener">GitHub</a>
+        <button id="btn-sair" class="btn-logout" type="button">Sair</button>
       </div>
     </header>
 
@@ -206,6 +257,28 @@
   </div>
 
   <script>
+    // Preenche dados do usuario autenticado e configura logout
+    (function () {
+      try {
+        const bruto = localStorage.getItem('geopro_sessao_v1') || sessionStorage.getItem('geopro_sessao_v1');
+        if (bruto) {
+          const u = JSON.parse(bruto);
+          const nome = String(u.nome || 'Usuário').trim();
+          const partes = nome.split(/\s+/);
+          const iniciais = ((partes[0]?.[0] || 'U') + (partes[1]?.[0] || '')).toUpperCase();
+          document.getElementById('user-avatar').textContent = iniciais;
+          document.getElementById('user-nome').textContent = partes[0];
+          document.getElementById('user-chip').title = `${nome} (${u.email || ''})`;
+        }
+      } catch (_) {}
+
+      document.getElementById('btn-sair').addEventListener('click', () => {
+        localStorage.removeItem('geopro_sessao_v1');
+        sessionStorage.removeItem('geopro_sessao_v1');
+        window.location.replace('login.html');
+      });
+    })();
+
     const botoes = document.querySelectorAll('.tab-btn');
     const frames = document.querySelectorAll('.view-frame');
     const btnNovaAba = document.getElementById('btn-nova-aba');

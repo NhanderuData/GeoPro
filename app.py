@@ -10,6 +10,12 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
+from geopro.auth import (
+    autenticar_usuario,
+    cadastrar_usuario,
+    inicializar_banco,
+    listar_usuarios,
+)
 from geopro.cli import executar_pipeline_municipio
 from geopro.config import CODIGO_NEROPOLIS, ParametrosAnalise, UFS_BRASIL, UF_NEROPOLIS
 from geopro.dados import listar_municipios_uf
@@ -101,7 +107,85 @@ def rodar_analise_cache(
     return resultado
 
 
+def renderizar_tela_login() -> None:
+    """Exibe a tela de autenticacao e cadastro de usuarios."""
+    inicializar_banco()
+
+    _, col_central, _ = st.columns([1.1, 1.5, 1.1])
+    with col_central:
+        st.markdown(
+            """
+            <div style="text-align:center; padding: 12px 0 18px;">
+              <div style="display:inline-grid;place-items:center;width:52px;height:52px;border-radius:14px;
+                          background:linear-gradient(135deg,#0284c7,#0f766e);color:#fff;font-weight:800;
+                          font-size:20px;box-shadow:0 6px 18px rgba(15,118,110,.3);margin-bottom:10px;">GP</div>
+              <h2 style="margin:0;">GeoPro — Acesso à Plataforma</h2>
+              <p style="margin:6px 0 0;color:#64748b;font-size:14px;">
+                Inteligência Territorial, Cobertura de Serviços e Relevo 3D
+              </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        aba_login, aba_cadastro = st.tabs(["🔐 Entrar", "✨ Criar conta"])
+
+        with aba_login:
+            with st.form("form_login", clear_on_submit=False):
+                email = st.text_input("E-mail", placeholder="seu.email@organizacao.gov.br")
+                senha = st.text_input("Senha", type="password", placeholder="Digite sua senha")
+                submeteu_login = st.form_submit_button("Entrar na plataforma", type="primary", width="stretch")
+
+            if submeteu_login:
+                ok, msg, usuario = autenticar_usuario(email, senha)
+                if ok and usuario:
+                    st.session_state["usuario_autenticado"] = usuario
+                    st.rerun()
+                else:
+                    st.error(msg)
+
+            if st.button("⚡ Entrar com conta de demonstração", width="stretch"):
+                ok, msg, usuario = autenticar_usuario("admin@geopro.br", "geopro123")
+                if ok and usuario:
+                    st.session_state["usuario_autenticado"] = usuario
+                    st.rerun()
+                else:
+                    st.error(msg)
+
+            st.caption("Conta padrão inicial: `admin@geopro.br` · Senha: `geopro123`")
+
+        with aba_cadastro:
+            with st.form("form_cadastro", clear_on_submit=False):
+                nome_cad = st.text_input("Nome completo", placeholder="Ex.: Rafael Drago")
+                email_cad = st.text_input("E-mail", placeholder="voce@exemplo.com")
+                org_cad = st.text_input("Organização / Secretaria (opcional)", placeholder="Ex.: Planejamento Urbano")
+                senha_cad = st.text_input("Senha (mínimo 6 caracteres)", type="password")
+                confirma_cad = st.text_input("Confirmar senha", type="password")
+                submeteu_cad = st.form_submit_button("Criar conta e acessar", type="primary", width="stretch")
+
+            if submeteu_cad:
+                if senha_cad != confirma_cad:
+                    st.error("A confirmação de senha não confere.")
+                else:
+                    ok, msg, usuario = cadastrar_usuario(
+                        nome=nome_cad,
+                        email=email_cad,
+                        senha=senha_cad,
+                        organizacao=org_cad,
+                    )
+                    if ok and usuario:
+                        st.session_state["usuario_autenticado"] = usuario
+                        st.rerun()
+                    else:
+                        st.error(msg)
+
+
 def main() -> None:
+    usuario = st.session_state.get("usuario_autenticado")
+    if not usuario:
+        renderizar_tela_login()
+        return
+
     st.title("🌍 GeoPro — Inteligencia Territorial e Relevo 3D")
     st.caption(
         "Analise espacial automatizada para qualquer municipio brasileiro: "
@@ -109,6 +193,22 @@ def main() -> None:
     )
 
     with st.sidebar:
+        org_txt = f" · {usuario['organizacao']}" if usuario.get("organizacao") else ""
+        st.markdown(
+            f"**👤 {usuario['nome']}**  \n"
+            f"<span style='font-size:12px;color:#64748b'>{usuario['perfil']}{org_txt}<br>{usuario['email']}</span>",
+            unsafe_allow_html=True,
+        )
+        if st.button("🚪 Sair da conta", width="stretch"):
+            st.session_state.pop("usuario_autenticado", None)
+            st.rerun()
+
+        if usuario.get("perfil") == "Administrador":
+            with st.expander("👥 Usuários cadastrados"):
+                df_usr = pd.DataFrame(listar_usuarios())[["nome", "email", "perfil"]]
+                st.dataframe(df_usr, width="stretch", hide_index=True)
+
+        st.divider()
         st.header("📍 Municipio")
         uf_idx = UFS_BRASIL.index(UF_NEROPOLIS)
         uf_escolhida = st.selectbox("Estado (UF)", UFS_BRASIL, index=uf_idx)

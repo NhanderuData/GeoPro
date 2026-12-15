@@ -3,11 +3,14 @@ __pycache__/
 .venv/
 .pytest_cache/
 
-# Cache global e bases brutas pesadas (baixados sob demanda automaticamente).
+# Cache global, banco local de usuarios e bases brutas pesadas.
 dados/_cache/
+*.db
+*.sqlite3
 dados/**/*.tif
 dados/**/*.tiff
 dados/**/*.xlsx
 dados/**/*.zip
 dados/**/*.parcial
 dados/**/cnes_goias.csv
+dados/**/osm_cache.json

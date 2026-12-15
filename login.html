@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Entrar — GeoPro | Inteligência Territorial</title>
+  <link rel="stylesheet" href="interface/base/tokens.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-ui, Inter, system-ui, sans-serif);
+      background: var(--app-gradient, #0f0e0d);
+      color: var(--text-primary, #fafaf9);
+    }
+
+    /* Grade topografica decorativa no fundo */
+    .bg-topo {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.22;
+      background-image:
+        radial-gradient(circle at 20% 25%, rgba(56, 189, 248, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at 82% 78%, rgba(20, 184, 166, 0.18) 0%, transparent 48%),
+        linear-gradient(var(--border-subtle) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #38bdf8, #0f766e);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
+    }
+
+    .theme-btn {
+      background: var(--surface-glass);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-medium);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: all 0.18s var(--curve-std);
+    }
+    .theme-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .layout {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 84px 24px 36px;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .hero {
+      padding-right: 12px;
+    }
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-highlight);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    .hero h1 {
+      margin: 0 0 14px;
+      font-size: clamp(28px, 3.4vw, 40px);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+    .hero p {
+      margin: 0 0 24px;
+      color: var(--text-muted);
+      font-size: 15px;
+      line-height: 1.6;
+      max-width: 500px;
+    }
+    .features {
+      display: grid;
+      gap: 12px;
+      max-width: 480px;
+    }
+    .feat {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-glass);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(10px);
+    }
+    .feat-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent-highlight);
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .feat b {
+      display: block;
+      font-size: 13.5px;
+      margin-bottom: 2px;
+    }
+    .feat span {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Card de autenticacao */
+    .auth-card {
+      width: 100%;
+      max-width: 430px;
+      justify-self: center;
+      background: var(--surface-glass);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border-medium);
+      border-radius: 18px;
+      padding: 26px 26px 22px;
+      box-shadow: var(--shadow-pop);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-subtle);
+      padding: 4px;
+      border-radius: 11px;
+      margin-bottom: 20px;
+    }
+    .tab {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s var(--curve-std);
+    }
+    .tab.active {
+      background: var(--surface-card);
+      color: var(--text-primary);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .form-panel { display: none; }
+    .form-panel.active { display: block; }
+
+    .field {
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-wrap input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-medium);
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.16s, box-shadow 0.16s;
+    }
+    .input-wrap input:focus {
+      border-color: var(--accent-highlight);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .toggle-pwd {
+      position: absolute;
+      right: 8px;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 7px;
+      border-radius: 6px;
+    }
+    .toggle-pwd:hover { color: var(--text-primary); }
+
+    .row-opts {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 4px 0 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .row-opts label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 11px 14px;
+      border: 0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0284c7, #0f766e);
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: filter 0.16s, transform 0.1s;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:active { transform: translateY(1px); }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0;
+      color: var(--text-dim);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .divider::before, .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border-subtle);
+    }
+
+    .btn-demo {
+      width: 100%;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-medium);
+      background: var(--surface-elevated);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.16s, border-color 0.16s;
+    }
+    .btn-demo:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .alert {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+    .alert.error {
+      display: block;
+      background: rgba(248, 113, 113, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.38);
+      color: var(--danger);
+    }
+    .alert.ok {
+      display: block;
+      background: rgba(20, 184, 166, 0.15);
+      border: 1px solid rgba(20, 184, 166, 0.4);
+      color: #2dd4bf;
+    }
+
+    .hint-box {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-subtle);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+    .hint-box code {
+      font-family: var(--font-mono);
+      color: var(--accent-highlight);
+      font-size: 11px;
+    }
+
+    @media (max-width: 860px) {
+      .layout {
+        grid-template-columns: 1fr;
+        padding-top: 76px;
+        gap: 24px;
+      }
+      .hero { text-align: center; padding-right: 0; }
+      .hero p, .features { margin-left: auto; margin-right: auto; text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-topo"></div>
+
+  <div class="topbar">
+    <div class="brand-mini">
+      <div class="brand-badge">GP</div>
+      <span>GeoPro · Plataforma Territorial</span>
+    </div>
+    <button class="theme-btn" id="btn-tema" type="button">Alternar tema</button>
+  </div>
+
+  <div class="layout">
+    <section class="hero">
+      <div class="hero-tag">IBGE 2022 · CNES · OSM · Copernicus 30m</div>
+      <h1>Inteligência territorial e relevo 3D em um só lugar.</h1>
+      <p>
+        Acesse o portal analítico do GeoPro para explorar setores censitários, cobertura de saúde e educação,
+        declividade EMBRAPA e modelagem tridimensional do terreno.
+      </p>
+      <div class="features">
+        <div class="feat">
+          <div class="feat-icon">🗺️</div>
+          <div>
+            <b>Painel Territorial GeoAtlas 2D</b>
+            <span>Camadas demográficas, satélite, cobertura por raio de 1,5 km e inspeção sob o cursor.</span>
+          </div>
+        </div>
+        <div class="feat">
+          <div class="feat-icon">🏔️</div>
+          <div>
+            <b>Relevo &amp; Declividade 3D</b>
+            <span>Superfície Copernicus GLO-30 com curvas de nível, histograma altimétrico e vistas rápidas.</span>
+          </div>
+        </div>
+        <div class="feat">
+          <div class="feat-icon">📊</div>
+          <div>
+            <b>Indicadores &amp; Relatórios Executivos</b>
+            <span>Ranking de setores prioritários, distribuição urbano/rural e exportação para impressão/PDF.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="auth-card" aria-label="Autenticação de usuário">
+      <div class="tabs" role="tablist">
+        <button class="tab active" type="button" data-tab="entrar">Entrar</button>
+        <button class="tab" type="button" data-tab="cadastrar">Criar conta</button>
+      </div>
+
+      <div id="alerta" class="alert" role="alert"></div>
+
+      <!-- Formulario de Login -->
+      <form id="form-entrar" class="form-panel active" novalidate>
+        <div class="field">
+          <label for="login-email">E-mail</label>
+          <div class="input-wrap">
+            <input id="login-email" type="email" placeholder="seu.email@organizacao.gov.br" autocomplete="email" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="login-senha">Senha</label>
+          <div class="input-wrap">
+            <input id="login-senha" type="password" placeholder="Digite sua senha" autocomplete="current-password" required />
+            <button class="toggle-pwd" type="button" data-target="login-senha">Mostrar</button>
+          </div>
+        </div>
+
+        <div class="row-opts">
+          <label>
+            <input id="lembrar" type="checkbox" checked />
+            Manter sessão neste navegador
+          </label>
+        </div>
+
+        <button class="btn-primary" type="submit">Acessar plataforma</button>
+
+        <div class="divider">ou</div>
+        <button class="btn-demo" id="btn-demo" type="button">Entrar com conta de demonstração</button>
+
+        <div class="hint-box">
+          Conta padrão: <code>admin@geopro.br</code> · Senha: <code>geopro123</code><br />
+          <span>No portal estático (GitHub Pages), a sessão é mantida localmente no navegador. Para banco SQLite no servidor, execute <code>streamlit run app.py</code>.</span>
+        </div>
+      </form>
+
+      <!-- Formulario de Cadastro -->
+      <form id="form-cadastrar" class="form-panel" novalidate>
+        <div class="field">
+          <label for="cad-nome">Nome completo</label>
+          <div class="input-wrap">
+            <input id="cad-nome" type="text" placeholder="Ex.: Rafael Drago" autocomplete="name" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="cad-email">E-mail</label>
+          <div class="input-wrap">
+            <input id="cad-email" type="email" placeholder="voce@exemplo.com" autocomplete="email" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="cad-org">Organização / Perfil (opcional)</label>
+          <div class="input-wrap">
+            <input id="cad-org" type="text" placeholder="Ex.: Secretaria de Planejamento" autocomplete="organization" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="cad-senha">Senha (mínimo 6 caracteres)</label>
+          <div class="input-wrap">
+            <input id="cad-senha" type="password" placeholder="Crie uma senha" autocomplete="new-password" required />
+            <button class="toggle-pwd" type="button" data-target="cad-senha">Mostrar</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="cad-confirma">Confirmar senha</label>
+          <div class="input-wrap">
+            <input id="cad-confirma" type="password" placeholder="Repita a senha" autocomplete="new-password" required />
+          </div>
+        </div>
+
+        <button class="btn-primary" type="submit">Criar conta e entrar</button>
+      </form>
+    </section>
+  </div>
+
+  <script>
+    const CHAVE_USUARIOS = 'geopro_usuarios_v1';
+    const CHAVE_SESSAO = 'geopro_sessao_v1';
+    const CHAVE_TEMA = 'geopro_palette';
+
+    // Se ja estiver autenticado, redireciona direto para o portal
+    const sessaoAtual = localStorage.getItem(CHAVE_SESSAO) || sessionStorage.getItem(CHAVE_SESSAO);
+    if (sessaoAtual) {
+      window.location.replace('index.html');
+    }
+
+    // Tema escuro/claro compartilhado com o GeoAtlas
+    function aplicarTema(tema) {
+      if (tema === 'light') {
+        document.documentElement.setAttribute('data-palette', 'light');
+      } else {
+        document.documentElement.removeAttribute('data-palette');
+      }
+      localStorage.setItem(CHAVE_TEMA, tema);
+    }
+    aplicarTema(localStorage.getItem(CHAVE_TEMA) || 'dark');
+
+    document.getElementById('btn-tema').addEventListener('click', () => {
+      const atual = document.documentElement.getAttribute('data-palette') === 'light' ? 'light' : 'dark';
+      aplicarTema(atual === 'light' ? 'dark' : 'light');
+    });
+
+    // Hash SHA-256 via Web Crypto API (com fallback simples caso file:// restrinja subtle)
+    async function hashTexto(texto) {
+      if (window.crypto && window.crypto.subtle) {
+        const bytes = new TextEncoder().encode('geopro_salt_v1:' + texto);
+        const buf = await window.crypto.subtle.digest('SHA-256', bytes);
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      }
+      let h = 2166136261;
+      const str = 'geopro_salt_v1:' + texto;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16);
+    }
+
+    async function obterUsuarios() {
+      let lista = [];
+      try {
+        lista = JSON.parse(localStorage.getItem(CHAVE_USUARIOS) || '[]');
+      } catch (_) {
+        lista = [];
+      }
+      if (!Array.isArray(lista) || lista.length === 0) {
+        lista = [
+          {
+            nome: 'Administrador GeoPro',
+            email: 'admin@geopro.br',
+            organizacao: 'GeoPro Territorial',
+            perfil: 'Administrador',
+            senhaHash: await hashTexto('geopro123'),
+          },
+        ];
+        localStorage.setItem(CHAVE_USUARIOS, JSON.stringify(lista));
+      }
+      return lista;
+    }
+
+    function salvarSessao(usuario, lembrar) {
+      const payload = JSON.stringify({
+        nome: usuario.nome,
+        email: usuario.email,
+        organizacao: usuario.organizacao || '',
+        perfil: usuario.perfil || 'Analista',
+        loginEm: new Date().toISOString(),
+      });
+      if (lembrar) {
+        localStorage.setItem(CHAVE_SESSAO, payload);
+      } else {
+        sessionStorage.setItem(CHAVE_SESSAO, payload);
+      }
+    }
+
+    const alerta = document.getElementById('alerta');
+    function mostrarAlerta(msg, tipo = 'error') {
+      alerta.textContent = msg;
+      alerta.className = 'alert ' + tipo;
+    }
+
+    // Alternancia entre abas Entrar e Criar conta
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.form-panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('form-' + btn.dataset.tab).classList.add('active');
+        alerta.className = 'alert';
+      });
+    });
+
+    // Mostrar/ocultar senha
+    document.querySelectorAll('.toggle-pwd').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.target);
+        const oculto = input.type === 'password';
+        input.type = oculto ? 'text' : 'password';
+        btn.textContent = oculto ? 'Ocultar' : 'Mostrar';
+      });
+    });
+
+    // Login
+    document.getElementById('form-entrar').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const senha = document.getElementById('login-senha').value;
+      const lembrar = document.getElementById('lembrar').checked;
+
+      if (!email || !senha) {
+        mostrarAlerta('Preencha seu e-mail e senha para continuar.');
+        return;
+      }
+
+      const usuarios = await obterUsuarios();
+      const senhaHash = await hashTexto(senha);
+      const encontrado = usuarios.find((u) => u.email === email && u.senhaHash === senhaHash);
+
+      if (!encontrado) {
+        mostrarAlerta('E-mail ou senha incorretos.');
+        return;
+      }
+
+      salvarSessao(encontrado, lembrar);
+      mostrarAlerta('Autenticado! Abrindo o GeoPro...', 'ok');
+      setTimeout(() => window.location.replace('index.html'), 250);
+    });
+
+    // Botao de demonstracao rapida
+    document.getElementById('btn-demo').addEventListener('click', async () => {
+      const usuarios = await obterUsuarios();
+      salvarSessao(usuarios[0], true);
+      window.location.replace('index.html');
+    });
+
+    // Cadastro
+    document.getElementById('form-cadastrar').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nome = document.getElementById('cad-nome').value.trim();
+      const email = document.getElementById('cad-email').value.trim().toLowerCase();
+      const org = document.getElementById('cad-org').value.trim();
+      const senha = document.getElementById('cad-senha').value;
+      const confirma = document.getElementById('cad-confirma').value;
+
+      if (nome.length < 2) {
+        mostrarAlerta('Informe seu nome (mínimo 2 caracteres).');
+        return;
+      }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        mostrarAlerta('Informe um endereço de e-mail válido.');
+        return;
+      }
+      if (senha.length < 6) {
+        mostrarAlerta('A senha precisa ter pelo menos 6 caracteres.');
+        return;
+      }
+      if (senha !== confirma) {
+        mostrarAlerta('A confirmação de senha não confere.');
+        return;
+      }
+
+      const usuarios = await obterUsuarios();
+      if (usuarios.some((u) => u.email === email)) {
+        mostrarAlerta('Já existe um usuário cadastrado com este e-mail.');
+        return;
+      }
+
+      const novo = {
+        nome,
+        email,
+        organizacao: org,
+        perfil: 'Analista',
+        senhaHash: await hashTexto(senha),
+      };
+      usuarios.push(novo);
+      localStorage.setItem(CHAVE_USUARIOS, JSON.stringify(usuarios));
+      salvarSessao(novo, true);
+      mostrarAlerta('Conta criada com sucesso! Redirecionando...', 'ok');
+      setTimeout(() => window.location.replace('index.html'), 300);
+    });
+  </script>
+</body>
+</html>
