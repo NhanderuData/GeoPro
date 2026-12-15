@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+
+# Bases brutas grandes; os scripts fazem o download quando necessario.
+dados/**/*.tif
+dados/**/*.tiff
+dados/**/*.xlsx
+dados/**/*.zip
+dados/**/cnes_goias.csv
+
