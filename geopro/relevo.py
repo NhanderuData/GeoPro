@@ -17,6 +17,7 @@ from .interface import montar_pagina
 
 KM_POR_GRAU_LAT = 111.32
 EQUIDISTANCIA_CURVAS_M = 25
+CELULAS_3D = 400  # celulas no maior eixo da malha 3D
 
 RAMPA = RAMPA_HIPSOMETRICA
 
@@ -31,10 +32,10 @@ def montar_dados() -> dict:
     limite_gdf = fontes.ler_limite()
     limite = geo.uniao(limite_gdf)
     limite_m = geo.uniao(geo.em_metros(limite_gdf))
-    recorte = dem.recortar(limite.bounds)
-
-    # Suavizacao espacial reduz ruido pontual do DSM sem alterar a tendencia do relevo.
-    z_suave = gaussian_filter(recorte.z, sigma=2.2, mode="nearest")
+    # Malha de ~60 m: o DEM nativo (~30 m) sem copas e construcoes, suavizado
+    # de leve e reduzido por media de blocos (sem serrilhado).
+    recorte = dem.recortar(limite.bounds, celulas_max=CELULAS_3D, suavizacao=1.5)
+    z_suave = gaussian_filter(recorte.z, sigma=0.7, mode="nearest")
     lon_grade, lat_grade = np.meshgrid(recorte.lons, recorte.lats)
     dentro = contains_xy(limite, lon_grade, lat_grade)
     z = np.where(dentro, z_suave, np.nan)

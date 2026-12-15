@@ -2,6 +2,9 @@
  * Cena 3D do relevo (Plotly).
  *   const cena = GeoAtlas.Relevo.Cena("cena", dados, { aoPassar(info, evento), aoMover(evento), aoSair() });
  *   cena.vista("planta"); cena.exagero(4); cena.camadas(estado); cena.tema(); cena.zoom(0.8)
+ *
+ * A camera se move com animacao (orbita em coordenadas esfericas). Ao abrir,
+ * a cena surge vista de cima, como o mapa 2D, e gira ate a perspectiva.
  * info = { tipo: "terreno" | "prefeitura" | "notavel", lat, lon, z, declividade, rotulo }
  */
 GeoAtlas.Relevo = GeoAtlas.Relevo || {};
@@ -12,14 +15,67 @@ GeoAtlas.Relevo.Cena = (elementoId, D, eventos) => {
   const g = D.grade;
 
   const VISTAS = {
-    perspectiva: { eye: { x: 1.05, y: -1.2, z: 0.8 }, up: { x: 0, y: 0, z: 1 } },
-    planta: { eye: { x: 0, y: -0.001, z: 1.55 }, up: { x: 0, y: 1, z: 0 } },
-    sul: { eye: { x: 0, y: -1.6, z: 0.35 }, up: { x: 0, y: 0, z: 1 } },
-    leste: { eye: { x: 1.6, y: 0, z: 0.35 }, up: { x: 0, y: 0, z: 1 } }
+    perspectiva: { eye: { x: 0.78, y: -0.9, z: 0.6 }, up: { x: 0, y: 0, z: 1 } },
+    planta: { eye: { x: 0, y: -0.001, z: 1.25 }, up: { x: 0, y: 1, z: 0 } },
+    sul: { eye: { x: 0, y: -1.3, z: 0.3 }, up: { x: 0, y: 0, z: 1 } },
+    leste: { eye: { x: 1.3, y: 0, z: 0.3 }, up: { x: 0, y: 0, z: 1 } }
   };
 
+  // Abertura: de cima e um pouco mais longe, parecido com o mapa 2D.
+  const ABERTURA = { eye: { x: 0, y: -0.02, z: 1.8 }, up: { x: 0, y: 1, z: 0 } };
+  const semMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   let estado = { vista: "perspectiva", exagero: 4, camadas: { curvas: true, limite: true, prefeitura: true, notaveis: true, eixos: true } };
-  let camera = structuredClone(VISTAS.perspectiva);
+  let camera = structuredClone(semMovimento ? VISTAS.perspectiva : ABERTURA);
+
+  // ------------------------------------------------------ camera animada
+  const ORIGEM = { x: 0, y: 0, z: 0 };
+  const esferica = e => {
+    const r = Math.hypot(e.x, e.y, e.z) || 1;
+    return { r, az: Math.atan2(e.y, e.x), el: Math.asin(Math.max(-1, Math.min(1, e.z / r))) };
+  };
+  const cartesiana = ({ r, az, el }) => ({ x: r * Math.cos(el) * Math.cos(az), y: r * Math.cos(el) * Math.sin(az), z: r * Math.sin(el) });
+  const misturar = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
+  const suave = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  let quadro = null;
+
+  function pararAnimacao() {
+    cancelAnimationFrame(quadro);
+    quadro = null;
+  }
+
+  /** Leva a camera ate `destino` em `ms`, orbitando em torno do centro da cena. */
+  function voarPara(destino, ms = 1000) {
+    pararAnimacao();
+    if (semMovimento || ms <= 0) {
+      camera = structuredClone(destino);
+      return Plotly.relayout(el, { "scene.camera": camera });
+    }
+    const origem = structuredClone(camera);
+    const a = esferica(origem.eye);
+    const b = esferica(destino.eye);
+    let giro = b.az - a.az;
+    if (giro > Math.PI) giro -= 2 * Math.PI;
+    if (giro < -Math.PI) giro += 2 * Math.PI;
+    const inicio = performance.now();
+    return new Promise(fim => {
+      const passo = agora => {
+        const t = Math.min(1, (agora - inicio) / ms);
+        const k = suave(t);
+        camera = {
+          eye: cartesiana({ r: a.r + (b.r - a.r) * k, az: a.az + giro * k, el: a.el + (b.el - a.el) * k }),
+          up: misturar(origem.up || { x: 0, y: 0, z: 1 }, destino.up, k),
+          center: misturar(origem.center || ORIGEM, destino.center || ORIGEM, k)
+        };
+        Plotly.relayout(el, { "scene.camera": camera });
+        if (t < 1) quadro = requestAnimationFrame(passo);
+        else { quadro = null; fim(); }
+      };
+      quadro = requestAnimationFrame(passo);
+    });
+  }
+  // Se o usuario arrastar ou rolar durante a animacao, ele assume o controle.
+  ["pointerdown", "wheel"].forEach(tipo => el.addEventListener(tipo, pararAnimacao, { passive: true }));
 
   const xy = (lat, lon) => {
     // Converte lat/lon para o sistema local (km) usando a propria grade.
@@ -157,28 +213,33 @@ GeoAtlas.Relevo.Cena = (elementoId, D, eventos) => {
     });
     el.on("plotly_unhover", () => eventos.aoSair());
     el.on("plotly_relayout", ev => {
-      if (ev["scene.camera"]) camera = ev["scene.camera"];
+      if (ev["scene.camera"] && !quadro) camera = ev["scene.camera"];
     });
   }
 
-  desenhar().then(ligarEventos);
+  desenhar().then(() => {
+    ligarEventos();
+    // Mostra a cena (fade definido em relevo.css) e faz a orbita de abertura.
+    requestAnimationFrame(() => {
+      el.classList.add("is-pronto");
+      if (!semMovimento) setTimeout(() => voarPara(VISTAS[estado.vista], 1700), 250);
+    });
+  });
   let redimensionar = null;
   addEventListener("resize", () => { clearTimeout(redimensionar); redimensionar = setTimeout(desenhar, 150); });
 
   return {
     vista(nome) {
       estado.vista = nome;
-      camera = structuredClone(VISTAS[nome]);
-      desenhar();
+      voarPara(VISTAS[nome], 1100);
     },
     exagero(fator) { estado.exagero = fator; desenhar(); },
     camadas(novas) { estado.camadas = { ...estado.camadas, ...novas }; desenhar(); },
     tema: () => desenhar(),
     zoom(fator) {
       const e = camera.eye;
-      camera = { ...camera, eye: { x: e.x * fator, y: e.y * fator, z: e.z * fator } };
-      desenhar();
+      voarPara({ ...camera, eye: { x: e.x * fator, y: e.y * fator, z: e.z * fator } }, 350);
     },
-    restaurar() { camera = structuredClone(VISTAS[estado.vista]); desenhar(); }
+    restaurar() { voarPara(VISTAS[estado.vista], 900); }
   };
 };

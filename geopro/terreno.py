@@ -51,11 +51,11 @@ def _classe_declividade(pct: np.ndarray) -> np.ndarray:
 
 
 def montar(limite, setores: gpd.GeoDataFrame) -> dict:
-    recorte = dem.recortar(limite.bounds, celulas_max=100_000)  # resolucao nativa (~30 m)
-    # O GLO-30 e um modelo de superficie (copas e telhados entram na altitude):
-    # suaviza mais para declividade/estatisticas e menos para o sombreamento.
-    z = gaussian_filter(recorte.z, sigma=2.5, mode="nearest")
-    z_detalhe = gaussian_filter(recorte.z, sigma=1.2, mode="nearest")
+    # Resolucao nativa (~30 m), ja sem copas e construcoes (ver fontes.dem).
+    recorte = dem.recortar(limite.bounds, celulas_max=100_000, suavizacao=0)
+    # Suaviza mais para declividade/estatisticas e menos para o sombreamento.
+    z = gaussian_filter(recorte.z, sigma=2.0, mode="nearest")
+    z_detalhe = gaussian_filter(recorte.z, sigma=1.0, mode="nearest")
     lon, lat = np.meshgrid(recorte.lons, recorte.lats)
     dentro = contains_xy(limite, lon, lat)
 

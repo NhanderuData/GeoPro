@@ -100,3 +100,22 @@ kbd {
   color: var(--text-muted);
   border: 1px solid var(--border-subtle);
 }
+
+/* ------------------------------------------------- transicao entre paginas */
+/* Entrada: a pagina surge com um leve fade; saida: o cabecalho adiciona
+   .atlas-saindo ao <html> antes de navegar (ver componentes/cabecalho). */
+@keyframes atlas-entrar {
+  from { opacity: 0; transform: scale(1.012); filter: blur(3px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.atlas-app { animation: atlas-entrar 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+html.atlas-saindo .atlas-app {
+  opacity: 0;
+  transform: scale(0.988);
+  filter: blur(3px);
+  transition: opacity 0.28s ease, transform 0.28s ease, filter 0.28s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .atlas-app { animation: none; }
+  html.atlas-saindo .atlas-app { transition: none; }
+}

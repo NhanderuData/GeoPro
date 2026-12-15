@@ -125,5 +125,9 @@ arquivos `<nome>.css`/`<nome>.js` e liste-o no `pagina.json` da página.
 A faixa de atenção hídrica é uma triagem de 100 m ao redor dos cursos d'água
 do OSM, não um mapeamento oficial de risco. A cobertura de saúde e educação
 usa distância em linha reta (1,5 km) até o equipamento mais próximo, não o
-caminho pelas ruas; é uma triagem de acesso. A declividade vem de um modelo
-de superfície (inclui copas e telhados), suavizado para reduzir esse efeito.
+caminho pelas ruas; é uma triagem de acesso. O Copernicus GLO-30 é um modelo
+de superfície (inclui copas e telhados). Antes de gerar o relevo e a
+declividade, o GeoPro aproxima o terreno nu: remove objetos elevados em
+forma de platô (copas, construções; até 16 m de altura e 300 m de largura)
+e preserva morros e encostas. A malha 3D é reduzida por média de blocos
+(~60 m), sem serrilhado.

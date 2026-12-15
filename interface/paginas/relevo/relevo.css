@@ -2,3 +2,36 @@
 #cena .modebar-container { display: none; }
 #cena .main-svg { background: transparent !important; }
 .atlas-directory-row.is-static { cursor: default; }
+
+/* Abertura: a cena aparece com fade quando o Plotly termina de desenhar. */
+#cena { opacity: 0; transition: opacity 0.7s ease; }
+#cena.is-pronto { opacity: 1; }
+
+.relevo-carregando {
+  position: absolute;
+  inset: 0 0 0 calc(var(--sidebar-w) + 40px);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  color: var(--text-muted);
+  font: 500 13px/1.2 var(--font-ui);
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  transition: opacity 0.4s ease, visibility 0.4s;
+}
+#cena.is-pronto + .relevo-carregando { opacity: 0; visibility: hidden; }
+.relevo-carregando-icone {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--border-medium);
+  border-top-color: var(--accent-highlight);
+  animation: relevo-girar 0.9s linear infinite;
+}
+@keyframes relevo-girar { to { transform: rotate(360deg); } }
+@media (max-width: 640px) { .relevo-carregando { inset: 0 0 42% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #cena { transition: none; }
+  .relevo-carregando-icone { animation-duration: 2.5s; }
+}
