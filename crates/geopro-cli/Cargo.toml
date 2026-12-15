@@ -1,0 +1,19 @@
+[package]
+name = "geopro-cli"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "geopro"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+geopro-core = { path = "../geopro-core" }
+geopro-server = { path = "../geopro-server" }
+rpassword.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

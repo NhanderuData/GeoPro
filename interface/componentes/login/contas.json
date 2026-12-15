@@ -9,6 +9,14 @@
       "perfil": "Administrador",
       "sal": "d698604da066256740c1c10bf900659f",
       "hash": "132421d8ee605d91c23cd7dc5ba834efc1f4d6cf14a304811857473635323c92"
+    },
+    {
+      "email": "seu@email.com",
+      "nome": "Rafael Drago",
+      "organizacao": "",
+      "perfil": "Administrador",
+      "sal": "2935f6b399e1f5b1ad238ec3128713fd",
+      "hash": "b1384f2485be38d7ed42c83821da1c7e863496679df81e56551463cbee1edfd4"
     }
   ]
 }

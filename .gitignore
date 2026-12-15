@@ -1,16 +1,15 @@
-__pycache__/
-*.py[cod]
-.venv/
-.pytest_cache/
+# Build artifacts do Rust / Cargo
+/target/
 
-# Cache global, banco local de usuarios e bases brutas pesadas.
+# Cache global, banco local e bases brutas pesadas (baixadas sob demanda automaticamente)
 dados/_cache/
-*.db
-*.sqlite3
 dados/**/*.tif
 dados/**/*.tiff
 dados/**/*.xlsx
 dados/**/*.zip
+dados/**/*.part
 dados/**/*.parcial
 dados/**/cnes_goias.csv
 dados/**/osm_cache.json
+*.db
+*.sqlite3
