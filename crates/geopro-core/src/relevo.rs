@@ -2,14 +2,11 @@
 
 use crate::bundler::montar_pagina_arquivo;
 use crate::config::{
-    CaminhosProjeto, PrefeituraInfo, CELULAS_3D_PADRAO, EQUIDISTANCIA_CURVAS_M, KM_POR_GRAU_LAT,
-    RAMPA_HIPSOMETRICA,
+    CaminhosProjeto, CELULAS_3D_PADRAO, EQUIDISTANCIA_CURVAS_M, KM_POR_GRAU_LAT, RAMPA_HIPSOMETRICA,
 };
 use crate::dem::{filtro_gaussiano, recortar_dem};
-use crate::fontes::ler_limite;
-use crate::geo_ops::{
-    area_km2_utm, arredondar, perimetro_km_utm, ponto_representativo, projetar_multipolygon_utm,
-};
+use crate::fontes::{ler_limite, ler_prefeitura};
+use crate::geo_ops::{area_km2_utm, arredondar, perimetro_km_utm, projetar_multipolygon_utm};
 use crate::terreno::{gradientes_metros, mascara_poligono_paralela, percentil_ordenado};
 use anyhow::{Context, Result};
 use chrono::Local;
@@ -133,17 +130,7 @@ pub fn montar_dados_relevo(caminhos: &CaminhosProjeto, slug: &str) -> Result<Val
         contornos.push(json!({ "x": bx, "y": by, "z": bz }));
     }
 
-    let pref = if slug == "neropolis" {
-        PrefeituraInfo::default()
-    } else {
-        let (cx, cy) = ponto_representativo(&lim.geometria);
-        PrefeituraInfo {
-            nome: format!("Prefeitura Municipal de {}", lim.nome),
-            endereco: "Sede Municipal".to_string(),
-            lat: cy,
-            lon: cx,
-        }
-    };
+    let pref = ler_prefeitura(&arq, &lim);
     let px = (pref.lon - centro_lon) * km_por_grau_lon;
     let py = (pref.lat - centro_lat) * KM_POR_GRAU_LAT;
     let pz = amostrar_alt(pref.lon, pref.lat);
@@ -255,7 +242,7 @@ pub fn montar_dados_relevo(caminhos: &CaminhosProjeto, slug: &str) -> Result<Val
 pub fn gerar_relevo_estatico(caminhos: &CaminhosProjeto, slug: &str) -> Result<()> {
     let arq = caminhos.arquivos_municipio(slug);
     let dados = montar_dados_relevo(caminhos, slug)?;
-    montar_pagina_arquivo(caminhos, "relevo", &dados, &arq.relevo_html, true)?;
+    montar_pagina_arquivo(caminhos, "relevo", slug, &dados, &arq.relevo_html, true)?;
     println!(
         "Altitude: {} a {} m | declividade media {} graus",
         dados["estatisticas"]["min"],

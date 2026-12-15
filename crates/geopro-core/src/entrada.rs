@@ -97,8 +97,13 @@ pub fn montar_dados_entrada(caminhos: &CaminhosProjeto, slug: &str) -> Result<Va
 
 pub fn gerar_entrada_estatica(caminhos: &CaminhosProjeto, slug: &str) -> Result<()> {
     let arq = caminhos.arquivos_municipio(slug);
+    let saida = if slug == "neropolis" {
+        arq.entrada_html.clone()
+    } else {
+        arq.pasta.join(format!("entrada_{slug}.html"))
+    };
     let dados = montar_dados_entrada(caminhos, slug)?;
-    montar_pagina_arquivo(caminhos, "entrada", &dados, &arq.entrada_html, true)?;
-    println!("Entrada criada em: {}", arq.entrada_html.display());
+    montar_pagina_arquivo(caminhos, "entrada", slug, &dados, &saida, true)?;
+    println!("Entrada criada em: {}", saida.display());
     Ok(())
 }

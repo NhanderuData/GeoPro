@@ -1,12 +1,13 @@
 //! Leitura e atualizacao de fontes de dados (IBGE, CNES, OpenStreetMap) para qualquer municipio.
 
 use crate::config::{
-    remover_acentos, ArquivosMunicipio, OVERPASS_ENDPOINTS, URL_CNES_GOIAS, URL_IBGE_SETORES,
-    USER_AGENT,
+    remover_acentos, ArquivosMunicipio, PrefeituraInfo, OVERPASS_ENDPOINTS, URL_CNES_GOIAS,
+    URL_IBGE_SETORES, USER_AGENT,
 };
 use crate::geo_ops::{
     area_km2_utm, comprimento_km_mls_utm, json_para_multilinestring, json_para_multipolygon,
-    json_para_point, projetar_mls_utm, projetar_multipolygon_utm, recortar_mls_no_limite,
+    json_para_point, ponto_representativo, projetar_mls_utm, projetar_multipolygon_utm,
+    recortar_mls_no_limite,
 };
 use crate::proj::ZonaUtm;
 use crate::texto::{nome_proprio, texto_limpo};
@@ -215,6 +216,27 @@ pub fn ler_setores(arq: &ArquivosMunicipio, zona_utm: ZonaUtm) -> Result<Vec<Set
         });
     }
     Ok(saida)
+}
+
+pub fn ler_prefeitura(arq: &ArquivosMunicipio, lim: &LimiteMunicipal) -> PrefeituraInfo {
+    if arq.slug == "neropolis" {
+        return PrefeituraInfo::default();
+    }
+    let arq_pref = arq.pasta.join(format!("prefeitura_{}.json", arq.slug));
+    if arq_pref.exists() {
+        if let Ok(txt) = fs::read_to_string(&arq_pref) {
+            if let Ok(info) = serde_json::from_str::<PrefeituraInfo>(&txt) {
+                return info;
+            }
+        }
+    }
+    let (cx, cy) = ponto_representativo(&lim.geometria);
+    PrefeituraInfo {
+        nome: format!("Prefeitura Municipal de {}", lim.nome),
+        endereco: format!("Centro — {} ({})", lim.nome, lim.uf),
+        lat: cy,
+        lon: cx,
+    }
 }
 
 pub fn ler_pontos_saude(arq: &ArquivosMunicipio) -> Result<Vec<PontoEquipamento>> {

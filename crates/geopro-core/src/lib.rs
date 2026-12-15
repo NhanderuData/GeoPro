@@ -1,6 +1,7 @@
 //! GeoPro Core — Motor de Inteligencia Territorial, DEM/Relevo 3D e Empacotador GeoAtlas em Rust.
 
 pub mod auth;
+pub mod bootstrap;
 pub mod bundler;
 pub mod config;
 pub mod dem;

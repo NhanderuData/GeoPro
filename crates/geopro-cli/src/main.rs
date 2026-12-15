@@ -1,13 +1,13 @@
-//! Binario principal `geopro`: gerador estatico ultrarrapido (Rayon), gestor de contas PBKDF2
-//! e servidor web escalavel (Axum + Tokio).
+//! Binario principal `geopro`: renderizacao sob demanda de qualquer um dos 5.570 municipios
+//! brasileiros (IBGE + GeoPackage + OSM + Copernicus DEM), gestor de contas e servidor web Axum.
 
 use anyhow::{bail, Result};
 use clap::{Parser, Subcommand};
 use geopro_core::{
     auth::{definir_conta, listar_usuarios, remover_conta},
+    bootstrap::garantir_dados_municipio,
     config::{CaminhosProjeto, SLUG_PADRAO},
     entrada::gerar_entrada_estatica,
-    fontes::{atualizar_osm_web, atualizar_populacao_web, atualizar_saude_web, ler_limite},
     painel::gerar_painel_estatico,
     relevo::gerar_relevo_estatico,
 };
@@ -17,12 +17,16 @@ use tracing_subscriber::EnvFilter;
 #[command(
     name = "geopro",
     version,
-    about = "GeoPro (Rust) — Motor Escalavel de Inteligencia Territorial, Relevo 3D e Servidor Web GeoAtlas"
+    about = "GeoPro (Rust) — Renderiza qualquer municipio do Brasil (Painel 2D + Relevo 3D + Servidor Web)"
 )]
 struct Cli {
-    /// Slug do municipio em dados/<slug>/ (padrao: neropolis)
-    #[arg(long, global = true, default_value = SLUG_PADRAO)]
+    /// Nome da cidade, codigo IBGE (7 digitos) ou slug (ex.: "Pirenópolis", "Anápolis", "5201108", "neropolis")
+    #[arg(short, long, global = true, default_value = SLUG_PADRAO)]
     municipio: String,
+
+    /// Sigla da UF (ex.: GO, SP, MG, SC, DF). Recomendado quando houver cidades homonimas em estados diferentes.
+    #[arg(long, global = true)]
+    uf: Option<String>,
 
     #[command(subcommand)]
     comando: Option<Comando>,
@@ -30,17 +34,17 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Comando {
-    /// Gera todas as paginas estaticas (login.html + painel 2D + relevo 3D)
+    /// Baixa automaticamente os dados (se necessario) e gera entrada + painel 2D + relevo 3D
     Tudo,
-    /// Gera apenas o Painel Territorial 2D
+    /// Gera apenas o Painel Territorial 2D do municipio
     Painel,
-    /// Gera apenas o Relevo 3D
+    /// Gera apenas o Relevo 3D do municipio
     Relevo,
-    /// Gera apenas a tela de entrada (login.html)
+    /// Gera apenas a tela de entrada
     Entrada,
-    /// Atualiza dados remotos da web (IBGE, CNES e OpenStreetMap)
+    /// Forca o redownload/atualizacao dos dados da web (IBGE, GeoPackage, CNES e OSM)
     Atualizar,
-    /// Inicia o servidor web escalavel (Axum + Tokio + Sessao HttpOnly + Cache DashMap)
+    /// Inicia o servidor web escalavel (qualquer cidade do Brasil acessivel sob demanda em /m/<cidade>/painel)
     Servir {
         #[arg(long, default_value = "127.0.0.1")]
         host: String,
@@ -56,9 +60,7 @@ enum Comando {
 
 #[derive(Subcommand, Debug)]
 enum AcaoConta {
-    /// Lista todas as contas cadastradas
     Listar,
-    /// Adiciona uma nova conta de usuario
     Adicionar {
         email: String,
         #[arg(long)]
@@ -67,17 +69,14 @@ enum AcaoConta {
         organizacao: Option<String>,
         #[arg(long, default_value = "Analista")]
         perfil: String,
-        /// Opcional: passar senha direto por flag (se omitido, solicita com ocultacao no terminal)
         #[arg(long)]
         senha: Option<String>,
     },
-    /// Altera a senha de uma conta existente
     Senha {
         email: String,
         #[arg(long)]
         senha: Option<String>,
     },
-    /// Remove uma conta existente
     Remover { email: String },
 }
 
@@ -100,37 +99,36 @@ async fn main() -> Result<()> {
 
     let cli = Cli::parse();
     let caminhos = CaminhosProjeto::detectar();
-    let slug = cli.municipio.trim().to_lowercase();
 
     match cli.comando.unwrap_or(Comando::Tudo) {
         Comando::Tudo => {
             let t0 = std::time::Instant::now();
-            gerar_entrada_estatica(&caminhos, &slug)?;
-            gerar_painel_estatico(&caminhos, &slug)?;
-            gerar_relevo_estatico(&caminhos, &slug)?;
-            println!("Concluido em {:.2}s (Rust + Rayon).", t0.elapsed().as_secs_f64());
+            let meta = garantir_dados_municipio(&caminhos, &cli.municipio, cli.uf.as_deref(), false)?;
+            gerar_entrada_estatica(&caminhos, &meta.slug)?;
+            gerar_painel_estatico(&caminhos, &meta.slug)?;
+            gerar_relevo_estatico(&caminhos, &meta.slug)?;
+            println!(
+                "Concluido para {} ({}) em {:.2}s (Rust + Rayon).",
+                meta.nome,
+                meta.uf,
+                t0.elapsed().as_secs_f64()
+            );
         }
         Comando::Painel => {
-            gerar_painel_estatico(&caminhos, &slug)?;
+            let meta = garantir_dados_municipio(&caminhos, &cli.municipio, cli.uf.as_deref(), false)?;
+            gerar_painel_estatico(&caminhos, &meta.slug)?;
         }
         Comando::Relevo => {
-            gerar_relevo_estatico(&caminhos, &slug)?;
+            let meta = garantir_dados_municipio(&caminhos, &cli.municipio, cli.uf.as_deref(), false)?;
+            gerar_relevo_estatico(&caminhos, &meta.slug)?;
         }
         Comando::Entrada => {
-            gerar_entrada_estatica(&caminhos, &slug)?;
+            let meta = garantir_dados_municipio(&caminhos, &cli.municipio, cli.uf.as_deref(), false)?;
+            gerar_entrada_estatica(&caminhos, &meta.slug)?;
         }
         Comando::Atualizar => {
-            let arq = caminhos.arquivos_municipio(&slug);
-            let lim = ler_limite(&arq)?;
-            if let Err(e) = atualizar_populacao_web(&arq, &lim.codigo_ibge) {
-                eprintln!("Aviso: populacao nao atualizada ({e}); mantendo arquivo local.");
-            }
-            if let Err(e) = atualizar_saude_web(&arq, &lim) {
-                eprintln!("Aviso: saude nao atualizada ({e}); mantendo arquivo local.");
-            }
-            if let Err(e) = atualizar_osm_web(&arq, &lim) {
-                eprintln!("Aviso: OSM nao atualizado ({e}); mantendo arquivo local.");
-            }
+            let meta = garantir_dados_municipio(&caminhos, &cli.municipio, cli.uf.as_deref(), true)?;
+            println!("Bases de {} ({}) atualizadas em dados/{}/.", meta.nome, meta.uf, meta.slug);
         }
         Comando::Servir { host, porta } => {
             geopro_server::iniciar_servidor(caminhos, &host, porta).await?;
@@ -185,7 +183,6 @@ async fn main() -> Result<()> {
                     };
                     let c = definir_conta(&arq_contas, &email, &pwd, None, None, None)?;
                     println!("Senha atualizada: {}", c.email);
-                    println!("No servidor (`geopro servir`) ja vale imediatamente; para paginas estaticas rode: geopro");
                 }
                 AcaoConta::Remover { email } => {
                     if !remover_conta(&arq_contas, &email)? {

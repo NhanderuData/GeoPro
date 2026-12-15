@@ -2,12 +2,11 @@
 
 use crate::bundler::montar_pagina_arquivo;
 use crate::config::{
-    CaminhosProjeto, PrefeituraInfo, FAIXA_HIDRICA_M, LIMIAR_ATENDIDO, LIMIAR_INTERMEDIARIO,
-    RAIO_COBERTURA_M,
+    CaminhosProjeto, FAIXA_HIDRICA_M, LIMIAR_ATENDIDO, LIMIAR_INTERMEDIARIO, RAIO_COBERTURA_M,
 };
 use crate::fontes::{
-    ler_limite, ler_linhas_recortadas, ler_pontos_equipamentos, ler_pontos_saude, ler_setores,
-    PontoEquipamento,
+    ler_limite, ler_linhas_recortadas, ler_pontos_equipamentos, ler_pontos_saude, ler_prefeitura,
+    ler_setores, PontoEquipamento,
 };
 use crate::geo_ops::{
     area_km2_utm, arredondar, calcular_cobertura_raio, calcular_faixa_ao_redor_linhas,
@@ -56,17 +55,7 @@ pub fn montar_dados_painel(caminhos: &CaminhosProjeto, slug: &str) -> Result<Val
     brutos.extend(ler_pontos_saude(&arq)?);
     brutos.extend(ler_pontos_equipamentos(&arq)?);
 
-    let pref = if slug == "neropolis" {
-        PrefeituraInfo::default()
-    } else {
-        let (cx, cy) = ponto_representativo(&lim.geometria);
-        PrefeituraInfo {
-            nome: format!("Prefeitura Municipal de {}", lim.nome),
-            endereco: "Sede Municipal".to_string(),
-            lat: cy,
-            lon: cx,
-        }
-    };
+    let pref = ler_prefeitura(&arq, &lim);
     brutos.push(PontoEquipamento {
         cat: "prefeitura".to_string(),
         nome: pref.nome.clone(),
@@ -291,14 +280,19 @@ pub fn montar_dados_painel(caminhos: &CaminhosProjeto, slug: &str) -> Result<Val
         "hidrografia": { "type": "FeatureCollection", "features": features_hidro },
         "vias": { "type": "FeatureCollection", "features": features_vias },
         "faixa_hidrica": { "type": "FeatureCollection", "features": faixa_features },
-        "fontes": ["IBGE Censo 2022", "CNES/SES-GO", "© OpenStreetMap (ODbL)", "Copernicus GLO-30"],
+        "fontes": [
+            "IBGE Censo 2022",
+            if lim.uf == "GO" { "CNES/SES-GO" } else { "OpenStreetMap (Saúde)" },
+            "© OpenStreetMap (ODbL)",
+            "Copernicus GLO-30"
+        ],
     }))
 }
 
 pub fn gerar_painel_estatico(caminhos: &CaminhosProjeto, slug: &str) -> Result<()> {
     let arq = caminhos.arquivos_municipio(slug);
     let dados = montar_dados_painel(caminhos, slug)?;
-    montar_pagina_arquivo(caminhos, "painel", &dados, &arq.painel_html, true)?;
+    montar_pagina_arquivo(caminhos, "painel", slug, &dados, &arq.painel_html, true)?;
     println!(
         "Populacao: {} | Setores: {}",
         dados["resumo"]["populacao"], dados["resumo"]["setores"]

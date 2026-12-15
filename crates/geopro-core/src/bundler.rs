@@ -51,6 +51,7 @@ fn icone_aba(marca_path: &Path) -> Result<String> {
 pub fn montar_pagina_string(
     caminhos: &CaminhosProjeto,
     pagina: &str,
+    slug: &str,
     dados: &Value,
     embutir_plotly: bool,
 ) -> Result<String> {
@@ -181,6 +182,42 @@ pub fn montar_pagina_string(
         .replacen("<!--@estilos-->", &estilos, 1)
         .replacen("<!--@scripts-->", &scripts, 1);
 
+    // Ajusta dinamicamente titulos e links de navegacao para qualquer municipio
+    let nome_muni = dados
+        .pointer("/municipio/nome")
+        .and_then(Value::as_str)
+        .unwrap_or("Nerópolis");
+    let uf_muni = dados
+        .pointer("/municipio/uf")
+        .and_then(Value::as_str)
+        .unwrap_or("GO");
+    let rotulo_cidade = format!("{nome_muni} ({uf_muni})");
+    if rotulo_cidade != "Nerópolis (GO)" {
+        html = html.replace("Nerópolis (GO)", &rotulo_cidade);
+    }
+
+    let arq = caminhos.arquivos_municipio(slug);
+    let nome_painel = arq
+        .painel_html
+        .file_name()
+        .unwrap()
+        .to_string_lossy()
+        .to_string();
+    let nome_relevo = arq
+        .relevo_html
+        .file_name()
+        .unwrap()
+        .to_string_lossy()
+        .to_string();
+    if slug != "neropolis" {
+        html = html
+            .replace("painel_territorial_neropolis.html", &nome_painel)
+            .replace("mapa_3d_neropolis_sem_vegetacao.html", &nome_relevo);
+        if pagina == "entrada" {
+            html = html.replace("data-login-destino=\"index.html\"", &format!("data-login-destino=\"{nome_painel}\""));
+        }
+    }
+
     if marca_path.exists() {
         let marca_svg = fs::read_to_string(&marca_path)?.trim().to_string();
         html = html.replace("<!--@marca-->", &marca_svg);
@@ -196,6 +233,7 @@ pub fn montar_pagina_string(
 pub fn montar_pagina_arquivo(
     caminhos: &CaminhosProjeto,
     pagina: &str,
+    slug: &str,
     dados: &Value,
     saida: &Path,
     embutir_plotly: bool,
@@ -203,7 +241,7 @@ pub fn montar_pagina_arquivo(
     if let Some(pai) = saida.parent() {
         fs::create_dir_all(pai)?;
     }
-    let html = montar_pagina_string(caminhos, pagina, dados, embutir_plotly)?;
+    let html = montar_pagina_string(caminhos, pagina, slug, dados, embutir_plotly)?;
     fs::write(saida, html)?;
     Ok(())
 }

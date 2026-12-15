@@ -2,7 +2,7 @@
 
 use anyhow::Result;
 use axum::{
-    extract::{Path as AxumPath, State},
+    extract::{Path as AxumPath, Query, State},
     http::{header, HeaderMap, StatusCode},
     response::{Html, IntoResponse, Redirect, Response},
     routing::{get, post},
@@ -11,6 +11,7 @@ use axum::{
 use dashmap::DashMap;
 use geopro_core::{
     auth::{autenticar_usuario, criar_token_sessao, verificar_token_sessao, ContaPublica},
+    bootstrap::{buscar_municipios, garantir_dados_municipio},
     bundler::{json_para_script, montar_pagina_string},
     config::{CaminhosProjeto, SLUG_PADRAO},
     entrada::montar_dados_entrada,
@@ -67,28 +68,36 @@ fn extrair_usuario_cookie(headers: &HeaderMap, segredo: &[u8]) -> Option<ContaPu
 
 async fn obter_ou_calcular_dados(
     state: &AppState,
-    chave_cache: String,
-    slug: String,
+    consulta_muni: String,
+    uf_opt: Option<String>,
     tipo: &'static str,
-) -> Result<Arc<Value>, String> {
-    if let Some(item) = state.cache_dados.get(&chave_cache) {
-        return Ok(item.clone());
+) -> Result<(String, Arc<Value>), String> {
+    let chave_rapida = format!("{tipo}:{}", consulta_muni.to_lowercase());
+    if uf_opt.is_none() {
+        if let Some(item) = state.cache_dados.get(&chave_rapida) {
+            return Ok((consulta_muni.to_lowercase(), item.clone()));
+        }
     }
+
     let caminhos = state.caminhos.clone();
-    let slug_cl = slug.clone();
-    let calculado = tokio::task::spawn_blocking(move || match tipo {
-        "painel" => montar_dados_painel(&caminhos, &slug_cl),
-        "relevo" => montar_dados_relevo(&caminhos, &slug_cl),
-        "entrada" => montar_dados_entrada(&caminhos, &slug_cl),
-        _ => unreachable!(),
+    let (slug_real, calculado) = tokio::task::spawn_blocking(move || -> anyhow::Result<(String, Value)> {
+        let meta = garantir_dados_municipio(&caminhos, &consulta_muni, uf_opt.as_deref(), false)?;
+        let chave_slug = meta.slug.clone();
+        let val = match tipo {
+            "painel" => montar_dados_painel(&caminhos, &chave_slug)?,
+            "relevo" => montar_dados_relevo(&caminhos, &chave_slug)?,
+            "entrada" => montar_dados_entrada(&caminhos, &chave_slug)?,
+            _ => unreachable!(),
+        };
+        Ok((chave_slug, val))
     })
     .await
     .map_err(|e| format!("Falha em worker thread: {e}"))?
     .map_err(|e| e.to_string())?;
 
     let arc = Arc::new(calculado);
-    state.cache_dados.insert(chave_cache, arc.clone());
-    Ok(arc)
+    state.cache_dados.insert(format!("{tipo}:{slug_real}"), arc.clone());
+    Ok((slug_real, arc))
 }
 
 /// Injeta autenticacao de servidor na pagina GeoAtlas (remove hashes de senhas do HTML
@@ -138,8 +147,8 @@ fn adaptar_html_servidor(mut html: String, conta: &ContaPublica, slug: &str) -> 
             &format!("/m/{slug}/relevo"),
         );
 
-    // Intercepta botao Sair no cabecalho para encerrar o cookie HttpOnly no backend
-    let script_logout = r#"<script>
+    // Intercepta botao Sair + adiciona seletor rapido de qualquer municipio do Brasil (5.570 cidades)
+    let script_servidor = r###"<script>
       document.addEventListener("DOMContentLoaded", () => {
         const b = document.getElementById("atlasUsuarioBtn");
         if (b) {
@@ -150,9 +159,87 @@ fn adaptar_html_servidor(mut html: String, conta: &ContaPublica, slug: &str) -> 
             window.location.replace("/login");
           }, true);
         }
+
+        // Botao "Trocar cidade" no cabecalho para renderizar qualquer municipio do Brasil sob demanda
+        const headerLeft = document.querySelector(".atlas-header-left");
+        if (headerLeft) {
+          const btnCidade = document.createElement("button");
+          btnCidade.className = "atlas-btn";
+          btnCidade.type = "button";
+          btnCidade.style.cssText = "margin-left:8px;font-size:12px;font-weight:600;padding:5px 10px;";
+          const muniAtual = (window.GEOPRO_DADOS && window.GEOPRO_DADOS.municipio)
+            ? `${window.GEOPRO_DADOS.municipio.nome} (${window.GEOPRO_DADOS.municipio.uf})`
+            : "Trocar cidade";
+          btnCidade.textContent = `📍 ${muniAtual} ▾`;
+          btnCidade.title = "Buscar e abrir qualquer um dos 5.570 municípios do Brasil";
+          headerLeft.appendChild(btnCidade);
+
+          const modal = document.createElement("div");
+          modal.hidden = true;
+          modal.style.cssText = "position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.62);backdrop-filter:blur(8px);display:grid;place-items:start center;padding-top:10vh;";
+          modal.innerHTML = `
+            <div style="width:min(480px,92vw);background:var(--surface-card,#151412);border:1px solid var(--border-medium,#333);border-radius:16px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.5);color:var(--text-primary,#fff);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <b style="font-size:14px;">Renderizar qualquer município do Brasil (5.570)</b>
+                <button id="gpFecharMuni" type="button" class="atlas-btn" style="padding:3px 8px;font-size:12px;">Esc</button>
+              </div>
+              <input id="gpBuscaMuni" type="text" placeholder="Digite o nome da cidade ou código IBGE (ex.: Pirenópolis, Anápolis, Florianópolis)..."
+                     style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border-medium,#444);background:var(--surface-elevated,#1b1a17);color:inherit;font-size:13px;outline:none;" />
+              <div id="gpStatusMuni" style="font-size:11.5px;color:var(--text-muted,#aaa);margin:8px 2px;">Digite pelo menos 2 letras para buscar no catálogo IBGE...</div>
+              <div id="gpListaMuni" style="max-height:280px;overflow:auto;display:grid;gap:5px;"></div>
+            </div>`;
+          document.body.appendChild(modal);
+
+          const input = modal.querySelector("#gpBuscaMuni");
+          const lista = modal.querySelector("#gpListaMuni");
+          const status = modal.querySelector("#gpStatusMuni");
+          const pagAtual = location.pathname.endsWith("/relevo") ? "relevo" : "painel";
+
+          const fechar = () => { modal.hidden = true; modal.style.display = "none"; };
+          const abrir = () => { modal.hidden = false; modal.style.display = "grid"; input.value = ""; lista.innerHTML = ""; input.focus(); };
+          modal.style.display = "none";
+          btnCidade.addEventListener("click", abrir);
+          modal.querySelector("#gpFecharMuni").addEventListener("click", fechar);
+          modal.addEventListener("click", (e) => { if (e.target === modal) fechar(); });
+
+          let timer = null;
+          input.addEventListener("input", () => {
+            clearTimeout(timer);
+            const q = input.value.trim();
+            if (q.length < 2) { lista.innerHTML = ""; status.textContent = "Digite pelo menos 2 letras..."; return; }
+            timer = setTimeout(async () => {
+              status.textContent = "Buscando no catálogo IBGE...";
+              try {
+                const r = await fetch(`/api/catalogo?q=${encodeURIComponent(q)}`);
+                const d = await r.json();
+                lista.innerHTML = "";
+                if (!d.resultados || !d.resultados.length) {
+                  status.textContent = "Nenhum município encontrado.";
+                  return;
+                }
+                status.textContent = `${d.resultados.length} resultado(s) — clique para baixar dados e renderizar:`;
+                d.resultados.forEach((m) => {
+                  const item = document.createElement("button");
+                  item.type = "button";
+                  item.className = "atlas-btn";
+                  item.style.cssText = "display:flex;justify-content:space-between;width:100%;padding:9px 12px;text-align:left;font-size:13px;";
+                  item.innerHTML = `<span><b>${m.nome}</b> — ${m.estado} (${m.uf})</span><span style="opacity:.6;font-size:11px;">IBGE ${m.codigo_ibge}</span>`;
+                  item.addEventListener("click", () => {
+                    status.textContent = `⏳ Baixando malhas, Censo 2022, OSM e DEM de ${m.nome} (${m.uf})... aguarde ~10–30s no 1º acesso...`;
+                    lista.innerHTML = "";
+                    window.location.href = `/m/${m.slug}/${pagAtual}?uf=${m.uf}`;
+                  });
+                  lista.appendChild(item);
+                });
+              } catch (_) {
+                status.textContent = "Erro ao consultar catálogo.";
+              }
+            }, 180);
+          });
+        }
       });
-    </script></body>"#;
-    html = html.replacen("</body>", script_logout, 1);
+    </script></body>"###;
+    html = html.replacen("</body>", script_servidor, 1);
     html
 }
 
@@ -168,7 +255,7 @@ fn adaptar_login_servidor(mut html: String) -> String {
         }
     }
 
-    let script_srv_auth = r#"<script>
+    let script_srv_auth = r###"<script>
       document.addEventListener("DOMContentLoaded", () => {
         try { localStorage.removeItem("geopro_sessao_v1"); sessionStorage.removeItem("geopro_sessao_v1"); } catch (_) {}
         const form = document.getElementById("atlasLoginForm");
@@ -212,7 +299,7 @@ fn adaptar_login_servidor(mut html: String) -> String {
           }
         }, true);
       });
-    </script></body>"#;
+    </script></body>"###;
     html = html.replacen("</body>", script_srv_auth, 1);
     html
 }
@@ -233,15 +320,8 @@ async fn rota_login_get(State(state): State<AppState>, headers: HeaderMap) -> Re
     if extrair_usuario_cookie(&headers, &state.segredo_hmac).is_some() {
         return Redirect::to("/painel").into_response();
     }
-    match obter_ou_calcular_dados(
-        &state,
-        format!("entrada:{SLUG_PADRAO}"),
-        SLUG_PADRAO.to_string(),
-        "entrada",
-    )
-    .await
-    {
-        Ok(dados) => match montar_pagina_string(&state.caminhos, "entrada", &dados, false) {
+    match obter_ou_calcular_dados(&state, SLUG_PADRAO.to_string(), None, "entrada").await {
+        Ok((slug_real, dados)) => match montar_pagina_string(&state.caminhos, "entrada", &slug_real, &dados, false) {
             Ok(html) => Html(adaptar_login_servidor(html)).into_response(),
             Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, format!("Erro de template: {e}")).into_response(),
         },
@@ -249,54 +329,57 @@ async fn rota_login_get(State(state): State<AppState>, headers: HeaderMap) -> Re
     }
 }
 
+#[derive(Deserialize, Default)]
+struct FiltroUfQuery {
+    uf: Option<String>,
+}
+
 async fn rota_painel_padrao(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    renderizar_pagina_protegida(state, headers, SLUG_PADRAO.to_string(), "painel").await
+    renderizar_pagina_protegida(state, headers, SLUG_PADRAO.to_string(), None, "painel").await
 }
 
 async fn rota_relevo_padrao(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    renderizar_pagina_protegida(state, headers, SLUG_PADRAO.to_string(), "relevo").await
+    renderizar_pagina_protegida(state, headers, SLUG_PADRAO.to_string(), None, "relevo").await
 }
 
 async fn rota_painel_municipio(
     State(state): State<AppState>,
     headers: HeaderMap,
     AxumPath(slug): AxumPath<String>,
+    Query(q): Query<FiltroUfQuery>,
 ) -> Response {
-    renderizar_pagina_protegida(state, headers, slug, "painel").await
+    renderizar_pagina_protegida(state, headers, slug, q.uf, "painel").await
 }
 
 async fn rota_relevo_municipio(
     State(state): State<AppState>,
     headers: HeaderMap,
     AxumPath(slug): AxumPath<String>,
+    Query(q): Query<FiltroUfQuery>,
 ) -> Response {
-    renderizar_pagina_protegida(state, headers, slug, "relevo").await
+    renderizar_pagina_protegida(state, headers, slug, q.uf, "relevo").await
 }
 
 async fn renderizar_pagina_protegida(
     state: AppState,
     headers: HeaderMap,
-    slug: String,
+    consulta: String,
+    uf_opt: Option<String>,
     pagina: &'static str,
 ) -> Response {
     let Some(conta) = extrair_usuario_cookie(&headers, &state.segredo_hmac) else {
         return Redirect::to("/login").into_response();
     };
-    let slug_limpo: String = slug
-        .chars()
-        .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
-        .collect();
-    if slug_limpo.is_empty() {
-        return (StatusCode::BAD_REQUEST, "Slug de municipio invalido").into_response();
+    if consulta.trim().is_empty() {
+        return (StatusCode::BAD_REQUEST, "Informe o municipio").into_response();
     }
 
-    let chave = format!("{pagina}:{slug_limpo}");
-    match obter_ou_calcular_dados(&state, chave, slug_limpo.clone(), pagina).await {
-        Ok(dados) => match montar_pagina_string(&state.caminhos, pagina, &dados, false) {
-            Ok(html) => Html(adaptar_html_servidor(html, &conta, &slug_limpo)).into_response(),
+    match obter_ou_calcular_dados(&state, consulta.clone(), uf_opt, pagina).await {
+        Ok((slug_real, dados)) => match montar_pagina_string(&state.caminhos, pagina, &slug_real, &dados, false) {
+            Ok(html) => Html(adaptar_html_servidor(html, &conta, &slug_real)).into_response(),
             Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, format!("Erro montando pagina: {e}")).into_response(),
         },
-        Err(e) => (StatusCode::NOT_FOUND, format!("Municipio '{slug_limpo}' indisponivel: {e}")).into_response(),
+        Err(e) => (StatusCode::NOT_FOUND, format!("Municipio '{consulta}' indisponivel: {e}")).into_response(),
     }
 }
 
@@ -417,16 +500,46 @@ async fn api_municipios(State(state): State<AppState>, headers: HeaderMap) -> Re
     Json(json!({ "municipios": lista })).into_response()
 }
 
-async fn api_dados_painel(
+#[derive(Deserialize)]
+struct BuscaCatalogoQuery {
+    #[serde(default)]
+    q: String,
+    uf: Option<String>,
+}
+
+async fn api_catalogo(
     State(state): State<AppState>,
     headers: HeaderMap,
-    AxumPath(slug): AxumPath<String>,
+    Query(query): Query<BuscaCatalogoQuery>,
 ) -> Response {
     if extrair_usuario_cookie(&headers, &state.segredo_hmac).is_none() {
         return (StatusCode::UNAUTHORIZED, Json(json!({"erro": "Nao autenticado"}))).into_response();
     }
-    match obter_ou_calcular_dados(&state, format!("painel:{slug}"), slug, "painel").await {
-        Ok(d) => Json(d.as_ref().clone()).into_response(),
+    let caminhos = state.caminhos.clone();
+    let res = tokio::task::spawn_blocking(move || {
+        buscar_municipios(&caminhos, &query.q, query.uf.as_deref(), 20)
+    })
+    .await
+    .map_err(|e| e.to_string())
+    .and_then(|r| r.map_err(|e| e.to_string()));
+
+    match res {
+        Ok(lista) => Json(json!({ "resultados": lista })).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "erro": e }))).into_response(),
+    }
+}
+
+async fn api_dados_painel(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(slug): AxumPath<String>,
+    Query(q): Query<FiltroUfQuery>,
+) -> Response {
+    if extrair_usuario_cookie(&headers, &state.segredo_hmac).is_none() {
+        return (StatusCode::UNAUTHORIZED, Json(json!({"erro": "Nao autenticado"}))).into_response();
+    }
+    match obter_ou_calcular_dados(&state, slug, q.uf, "painel").await {
+        Ok((_, d)) => Json(d.as_ref().clone()).into_response(),
         Err(e) => (StatusCode::NOT_FOUND, Json(json!({"erro": e}))).into_response(),
     }
 }
@@ -435,12 +548,13 @@ async fn api_dados_relevo(
     State(state): State<AppState>,
     headers: HeaderMap,
     AxumPath(slug): AxumPath<String>,
+    Query(q): Query<FiltroUfQuery>,
 ) -> Response {
     if extrair_usuario_cookie(&headers, &state.segredo_hmac).is_none() {
         return (StatusCode::UNAUTHORIZED, Json(json!({"erro": "Nao autenticado"}))).into_response();
     }
-    match obter_ou_calcular_dados(&state, format!("relevo:{slug}"), slug, "relevo").await {
-        Ok(d) => Json(d.as_ref().clone()).into_response(),
+    match obter_ou_calcular_dados(&state, slug, q.uf, "relevo").await {
+        Ok((_, d)) => Json(d.as_ref().clone()).into_response(),
         Err(e) => (StatusCode::NOT_FOUND, Json(json!({"erro": e}))).into_response(),
     }
 }
@@ -470,6 +584,7 @@ pub fn criar_router(state: AppState) -> Router {
         .route("/api/auth/login", post(api_login))
         .route("/api/auth/logout", post(api_logout))
         .route("/api/auth/me", get(api_me))
+        .route("/api/catalogo", get(api_catalogo))
         .route("/api/municipios", get(api_municipios))
         .route("/api/municipios/:slug/painel", get(api_dados_painel))
         .route("/api/municipios/:slug/relevo", get(api_dados_relevo))

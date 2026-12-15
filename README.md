@@ -20,23 +20,28 @@ Plataforma de **Geoprocessamento, Inteligência Territorial e Relevo 3D** 100% e
 
 ## Como Executar
 
-### 1. Servidor Web Escalável (Recomendado para produção / multiusuários)
+### 1. Servidor Web Escalável (Qualquer um dos 5.570 municípios sob demanda)
 ```powershell
-cargo run --release --bin geopro -- servir --porta 8080
+.\target\release\geopro.exe servir --porta 8080
 ```
 Acesse no navegador:
 - **Tela de Login (Backend Auth):** `http://127.0.0.1:8080/login`
-- **Painel Territorial 2D:** `http://127.0.0.1:8080/painel` *(ou `/m/<municipio>/painel`)*
-- **Relevo 3D:** `http://127.0.0.1:8080/relevo` *(ou `/m/<municipio>/relevo`)*
-- **Healthcheck & API REST:** `http://127.0.0.1:8080/api/health` e `/api/municipios`
+- **Seletor de Cidade na Interface:** clique em **`📍 <Cidade> ▾`** no topo esquerdo do painel para buscar qualquer município do Brasil no catálogo IBGE e renderizá-lo na hora!
+- **URL direta para qualquer cidade:** `http://127.0.0.1:8080/m/anapolis/painel?uf=GO` ou `/m/florianopolis/relevo?uf=SC`
+- **Catálogo & API REST:** `http://127.0.0.1:8080/api/catalogo?q=pirenopolis` e `/api/health`
 
-### 2. Gerar páginas HTML estáticas (para abrir local ou publicar no GitHub Pages)
+### 2. Renderizar qualquer município do Brasil pela CLI (do zero!)
+Basta passar `--municipio "<Cidade>"` (e opcionalmente `--uf <SIGLA>`): o motor em Rust baixa sozinho a malha oficial do IBGE, os setores censitários 2022 (decodificando GeoPackage WKB nativamente), o Censo 2022, saúde (CNES/OSM), educação, hidrografia, vias e os *tiles* Copernicus GLO-30:
 ```powershell
-cargo run --release --bin geopro              # gera login.html + painel 2D + relevo 3D
-cargo run --release --bin geopro -- painel    # gera só o painel 2D
-cargo run --release --bin geopro -- relevo    # gera só o relevo 3D
-cargo run --release --bin geopro -- entrada   # gera só a tela de entrada (login.html)
-cargo run --release --bin geopro -- atualizar # atualiza dados da web (IBGE, CNES e OSM)
+# Qualquer cidade do Brasil do zero (salva em dados/<slug>/)
+.\target\release\geopro.exe --municipio "Anápolis" --uf GO
+.\target\release\geopro.exe --municipio "Pirenópolis" --uf GO
+.\target\release\geopro.exe --municipio "Florianópolis" --uf SC
+
+# Padrão (Nerópolis - GO)
+.\target\release\geopro.exe
+.\target\release\geopro.exe painel
+.\target\release\geopro.exe relevo
 ```
 
 Abrir páginas estáticas direto no Windows:
