@@ -1,11 +1,14 @@
 __pycache__/
 *.py[cod]
 .venv/
+.pytest_cache/
 
-# Bases brutas grandes; os scripts fazem o download quando necessario.
+# Cache global e bases brutas pesadas (baixados sob demanda automaticamente).
+dados/_cache/
 dados/**/*.tif
 dados/**/*.tiff
 dados/**/*.xlsx
 dados/**/*.zip
+dados/**/*.part
 dados/**/cnes_goias.csv
-
+dados/**/osm_cache.json
