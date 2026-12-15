@@ -1,0 +1,153 @@
+/* Tela de entrada (login.html): relevo de Neropolis a esquerda, login a direita. */
+body.atlas-entrada {
+  min-height: 100vh;
+  margin: 0;
+  background: var(--app-gradient);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+}
+
+.entrada {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(340px, 0.75fr);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "topo   topo"
+    "palco  login"
+    "rodape rodape";
+  column-gap: clamp(24px, 4vw, 64px);
+  padding: 22px clamp(20px, 4vw, 56px);
+  overflow: hidden;
+  animation: entrada-surgir 0.6s var(--curve-smooth) both;
+}
+@keyframes entrada-surgir { from { opacity: 0; } }
+
+/* Cabecalho */
+.entrada-topo { grid-area: topo; display: flex; align-items: center; justify-content: space-between; z-index: 2; }
+.entrada-marca { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.entrada-marca-icone { width: 30px; height: 30px; }
+.entrada-marca-icone svg { display: block; width: 100%; height: 100%; }
+.entrada-marca b { font-weight: 700; letter-spacing: -0.01em; }
+.entrada-marca-sub { color: var(--text-muted); font-size: 13px; padding-left: 10px; border-left: 1px solid var(--border-medium); }
+.entrada-tema {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border-medium);
+  background: var(--surface-glass);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.entrada-tema:hover { color: var(--text-primary); border-color: var(--border-strong); }
+
+/* Palco: arte do relevo com o texto por cima */
+.entrada-palco {
+  grid-area: palco;
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: 520px;
+}
+.entrada-arte {
+  position: absolute;
+  inset: -4% -4% 24% 22%;
+  margin: 0;
+  pointer-events: none;
+  animation: entrada-arte 1.4s var(--curve-smooth) 0.1s both;
+}
+@keyframes entrada-arte { from { opacity: 0; transform: scale(1.04) translateY(8px); } }
+.entrada-arte svg { width: 100%; height: 100%; overflow: visible; }
+.entrada-arte image { opacity: 0.92; }
+.entrada-arte-halo { fill: var(--accent-highlight); opacity: 0.16; }
+.entrada-arte-contorno { fill: none; stroke: var(--text-primary); stroke-width: 1.6; stroke-linejoin: round; opacity: 0.85; vector-effect: non-scaling-stroke; }
+
+.entrada-texto {
+  position: relative;
+  max-width: 540px;
+  padding: 22px 0 8px;
+  z-index: 1;
+}
+/* Veu atras do texto para leitura sobre o relevo */
+.entrada-texto::before {
+  content: "";
+  position: absolute;
+  inset: -40px -60px -20px -40px;
+  z-index: -1;
+  background: radial-gradient(70% 70% at 30% 70%, var(--surface-bg) 30%, transparent 75%);
+  opacity: 0.85;
+}
+.entrada-tag {
+  display: inline-block;
+  margin: 0 0 12px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-medium);
+  background: var(--surface-glass);
+  font: 600 11px/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.entrada-texto h1 {
+  margin: 0;
+  font-size: clamp(28px, 3.4vw, 44px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.entrada-resumo { margin: 14px 0 22px; max-width: 46ch; font-size: 15px; line-height: 1.55; color: var(--text-secondary); }
+
+.entrada-numeros { display: grid; grid-template-columns: repeat(4, auto); gap: 8px 26px; margin: 0; justify-content: start; }
+.entrada-numeros div { padding-left: 12px; border-left: 2px solid var(--accent-highlight); }
+.entrada-numeros dt { font: 600 17px/1.2 var(--font-mono); letter-spacing: -0.02em; }
+.entrada-numeros dd { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
+
+/* Login: na tela de entrada o componente ocupa a coluna da direita */
+.atlas-entrada .atlas-login {
+  grid-area: login;
+  position: relative;
+  inset: auto;
+  z-index: 2;
+  padding: 0;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  align-self: center;
+  justify-self: end;
+  width: 100%;
+  max-width: 400px;
+}
+.atlas-entrada .atlas-login-card { width: 100%; padding: 34px 30px 24px; }
+
+.entrada-rodape {
+  grid-area: rodape;
+  padding-top: 16px;
+  font: 500 11px/1.4 var(--font-mono);
+  color: var(--text-dim);
+  letter-spacing: 0.02em;
+  z-index: 2;
+}
+
+@media (max-width: 960px) {
+  .entrada {
+    grid-template-columns: 1fr;
+    grid-template-areas: "topo" "palco" "login" "rodape";
+    row-gap: 18px;
+  }
+  .entrada-palco { min-height: 420px; }
+  .entrada-arte { inset: 0 -10% 30% -10%; }
+  .atlas-entrada .atlas-login { justify-self: center; }
+  .entrada-numeros { grid-template-columns: repeat(2, auto); }
+}
+@media (max-width: 560px) {
+  .entrada-marca-sub { display: none; }
+  .entrada-palco { min-height: 360px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entrada, .entrada-arte { animation: none; }
+}

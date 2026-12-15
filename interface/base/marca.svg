@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GeoPro">
+  <defs>
+    <linearGradient id="geopro-marca-fundo" x1="6" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2dd4bf"/>
+      <stop offset="0.55" stop-color="#0e7490"/>
+      <stop offset="1" stop-color="#0c3b5a"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#geopro-marca-fundo)"/>
+  <g fill="none" stroke="#f8fafc" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-opacity=".32" stroke-width="2.5" d="M7.5 45.5C5.2 31.5 15.5 13.2 34 11.6 47.6 10.4 57.4 18.2 56.4 30 55.4 42.4 45.6 52.6 31.6 53.6 19.4 54.4 9.2 53.4 7.5 45.5Z"/>
+    <path stroke-opacity=".58" stroke-width="2.6" d="M18.4 39.6C17.4 29 26.2 18.6 37.4 18.6 45.6 18.6 50.4 24.2 49.4 31.6 48.4 39.4 41.2 44.6 32.8 44.6 25 44.6 19.2 43.8 18.4 39.6Z"/>
+    <path stroke-opacity=".9" stroke-width="2.6" d="M29.4 31.8C29 26.2 33.6 22.6 39 22.6 43.4 22.6 45.8 25.4 45 29.2 44.2 33.2 40.4 35.6 36.4 35.6 32.4 35.6 29.6 34.6 29.4 31.8Z"/>
+  </g>
+  <path fill="#fde68a" d="M38.2 24.6 42.3 31.4H34.1Z"/>
+</svg>

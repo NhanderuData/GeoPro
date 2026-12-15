@@ -10,10 +10,16 @@ Marcadores aceitos no modelo da pagina:
   <!--@componente nome/trecho--> insere componentes/nome/trecho.html
   <!--@estilos-->                todo o CSS (base + componentes + pagina)
   <!--@scripts-->                bibliotecas, dados (window.GEOPRO_DADOS) e todo o JS
+  <!--@marca-->                  a marca do GeoPro (base/marca.svg) em linha
+
+Toda pagina recebe a marca como icone da aba (favicon). Componentes que
+precisam de dados proprios os recebem em uma variavel global (ver
+DADOS_COMPONENTES), ex.: o login recebe as contas em window.GEOPRO_CONTAS.
 
 O resultado abre direto no navegador (file://), sem servidor nem build de front-end.
 """
 
+import base64
 import json
 import re
 from pathlib import Path
@@ -25,6 +31,23 @@ COMPONENTES = PASTA_INTERFACE / "componentes"
 PAGINAS = PASTA_INTERFACE / "paginas"
 
 _MARCADOR_COMPONENTE = re.compile(r"<!--@componente ([\w\-/]+)-->")
+MARCA = BASE / "marca.svg"
+
+
+def _contas():
+    from .auth import contas_para_navegador
+
+    return contas_para_navegador()
+
+
+# componente -> (variavel global, funcao que devolve os dados)
+DADOS_COMPONENTES = {"login": ("GEOPRO_CONTAS", _contas)}
+
+
+def icone_aba() -> str:
+    """<link> do favicon com a marca embutida (funciona em file://)."""
+    svg = base64.b64encode(MARCA.read_bytes()).decode("ascii")
+    return f'<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,{svg}">'
 
 
 def _bibliotecas(nomes: list[str]) -> list[str]:
@@ -85,9 +108,16 @@ def montar_pagina(pagina: str, dados, saida: Path) -> Path:
     estilos = f"<style>\n{bloco(css)}\n</style>"
     scripts = "".join(f"<script>{codigo}</script>\n" for codigo in _bibliotecas(manifesto.get("bibliotecas", [])))
     scripts += f"<script>window.GEOPRO_DADOS = {json_para_script(dados)};</script>\n"
+    for nome in componentes:
+        if nome in DADOS_COMPONENTES:
+            variavel, obter = DADOS_COMPONENTES[nome]
+            scripts += f"<script>window.{variavel} = {json_para_script(obter())};</script>\n"
     scripts += f"<script>\n{bloco(js)}\n</script>"
 
     # Substituicao literal (sem regex) para nao interpretar barras do conteudo.
     html = html.replace("<!--@estilos-->", estilos, 1).replace("<!--@scripts-->", scripts, 1)
+    html = html.replace("<!--@marca-->", _ler(MARCA).strip())
+    if 'rel="icon"' not in html:
+        html = html.replace("</head>", f"  {icone_aba()}\n</head>", 1)
     saida.write_text(html, encoding="utf-8")
     return saida

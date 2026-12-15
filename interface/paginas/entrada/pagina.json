@@ -1,0 +1,6 @@
+{
+  "modelo": "pagina.html",
+  "componentes": ["login"],
+  "estilos": ["entrada.css"],
+  "scripts": ["entrada.js"]
+}

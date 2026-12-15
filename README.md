@@ -36,9 +36,10 @@ Atalhos: `Ctrl+K` busca · `+`/`-` zoom · `0` restaura o enquadramento ·
 
 ```powershell
 python -m pip install -r requirements.txt
-python -m geopro            # painel + relevo
+python -m geopro            # entrada (login.html) + painel + relevo
 python -m geopro painel     # só o painel
 python -m geopro relevo     # só o relevo
+python -m geopro entrada    # só a tela de entrada
 ```
 
 A geração usa apenas os arquivos de Nerópolis em `dados/neropolis/`. O modelo
@@ -52,6 +53,35 @@ python -m geopro atualizar
 Os scripts antigos continuam funcionando como atalhos:
 `carregar_neropolis.py`, `gerar_painel_territorial.py` e
 `gerar_relevo_3d_neropolis.py`.
+
+## Acesso (login)
+
+O GeoPro só tem **entrada**: não há cadastro aberto nem conta de
+demonstração. Quem administra cria as contas pela linha de comando; a senha é
+pedida no terminal e guardada só como hash (PBKDF2-SHA256 com sal) em
+`interface/componentes/login/contas.json`:
+
+```powershell
+python -m geopro conta adicionar pessoa@exemplo.gov.br --nome "Nome Sobrenome"
+python -m geopro conta adicionar chefe@exemplo.gov.br --nome "Nome" --perfil Administrador
+python -m geopro conta senha pessoa@exemplo.gov.br
+python -m geopro conta remover pessoa@exemplo.gov.br
+python -m geopro conta listar
+```
+
+Depois de mudar as contas, gere as páginas de novo (`python -m geopro`) e
+publique: as páginas HTML levam a lista de contas embutida. O app Streamlit lê
+o mesmo arquivo na hora.
+
+A tela de entrada é `login.html` (fundo com o relevo de Nerópolis); o painel e
+o relevo também pedem login quando abertos direto. A sessão fica no navegador
+(chave `geopro_sessao_v1`), a mesma que o portal `index.html` confere.
+
+Atenção: nas páginas estáticas (arquivo local ou GitHub Pages) o login é uma
+porta de entrada, não uma proteção forte. Os dados já estão dentro do HTML, e
+quem souber usar as ferramentas do navegador consegue passar pela tela. Para
+restringir de verdade, publique em um servidor com autenticação (ou use o app
+Streamlit atrás de um login do servidor).
 
 ## App multimunicípios, portal e relatórios
 
@@ -89,17 +119,21 @@ geopro/                      pacote Python
   cobertura.py               alcance por raio e cobertura de cada setor
   terreno.py                 relevo sombreado, declividade e leitura do cursor (2D)
   painel.py  relevo.py       preparam os dados de cada página
+  entrada.py                 tela de entrada (login.html) com o relevo do município
+  auth.py                    contas de acesso (somente entrar; ver "Acesso")
   cli.py  dados.py  analise.py  graficos.py  painel2d.py  relevo3d.py  relatorio.py
                              pipeline multimunicípios (app.py / geopro.cli)
   interface.py               empacota os componentes em um HTML único
 interface/
   base/                      tokens.css, base.css, nucleo.js (formatação, tema, atalhos)
+                             marca.svg (marca do GeoPro, também ícone da aba)
   componentes/<nome>/        <nome>.css + <nome>.js + trechos .html
     abas  barra-status  busca  cabecalho  camadas  cartao  dica
-    diretorio  histograma  inspetor  legenda  trilha  zoom
+    diretorio  histograma  inspetor  legenda  login  trilha  zoom
   paginas/<pagina>/          pagina.json (manifesto), pagina.html e scripts próprios
     painel/  tematica.js  mapa.js  app.js
     relevo/  cena.js  app.js
+    entrada/ entrada.js  (gera login.html na raiz)
 dados/neropolis/             dados locais de Nerópolis e páginas geradas
 app.py  index.html           app Streamlit e portal web
 ```

@@ -69,6 +69,7 @@ class Arquivos:
 
     painel_html = PASTA_MUNICIPIO / "painel_territorial_neropolis.html"
     relevo_html = PASTA_MUNICIPIO / "mapa_3d_neropolis_sem_vegetacao.html"
+    entrada_html = RAIZ / "login.html"  # tela de entrada do portal (GitHub Pages)
 
 
 class Urls:

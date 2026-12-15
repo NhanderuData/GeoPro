@@ -1,186 +1,136 @@
-"""Autenticacao de usuarios com SQLite e hash criptografico PBKDF2-HMAC-SHA256."""
+"""Contas de acesso do GeoPro: somente entrar, sem cadastro aberto.
+
+As contas ficam em `interface/componentes/login/contas.json`, com a senha
+guardada como PBKDF2-HMAC-SHA256 (sal aleatorio por conta). O mesmo arquivo
+serve as duas portas de entrada:
+
+- paginas HTML (login.html, painel, relevo): o empacotador embute o JSON e o
+  navegador confere a senha com WebCrypto (ver componentes/login/login.js);
+- app Streamlit (`app.py`): `autenticar_usuario`.
+
+Contas sao criadas, alteradas e removidas pela linha de comando:
+
+    python -m geopro conta adicionar email@dominio --nome "Nome" [--perfil Administrador]
+    python -m geopro conta senha email@dominio
+    python -m geopro conta remover email@dominio
+    python -m geopro conta listar
+
+Depois de mudar as contas, gere as paginas de novo (`python -m geopro`).
+"""
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import hashlib
 import hmac
+import json
 import os
-from pathlib import Path
 import re
-import sqlite3
+from pathlib import Path
 
-from geopro.config import PASTA_CACHE
+from geopro.config import PASTA_INTERFACE
 
-
-BANCO_PADRAO = PASTA_CACHE / "usuarios.db"
+ARQUIVO_CONTAS = PASTA_INTERFACE / "componentes" / "login" / "contas.json"
+ALGORITMO = "PBKDF2-SHA256"
 ITERACOES_PBKDF2 = 200_000
+SENHA_MINIMA = 8
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+PERFIS = ("Analista", "Administrador")
 
 
-def _gerar_hash_senha(senha: str, salt: bytes | None = None) -> tuple[str, str]:
-    """Retorna (salt_hex, hash_hex) usando PBKDF2-HMAC-SHA256."""
-    salt_bytes = salt or os.urandom(16)
-    derivado = hashlib.pbkdf2_hmac(
-        "sha256",
-        senha.encode("utf-8"),
-        salt_bytes,
-        ITERACOES_PBKDF2,
-    )
-    return salt_bytes.hex(), derivado.hex()
+def _derivar(senha: str, sal: bytes, iteracoes: int = ITERACOES_PBKDF2) -> str:
+    return hashlib.pbkdf2_hmac("sha256", senha.encode("utf-8"), sal, iteracoes).hex()
 
 
-def _verificar_senha(senha: str, salt_hex: str, hash_esperado_hex: str) -> bool:
-    _, calculado = _gerar_hash_senha(senha, bytes.fromhex(salt_hex))
-    return hmac.compare_digest(calculado, hash_esperado_hex)
+def carregar_contas(arquivo: Path = ARQUIVO_CONTAS) -> dict:
+    if not arquivo.exists():
+        return {"algoritmo": ALGORITMO, "iteracoes": ITERACOES_PBKDF2, "contas": []}
+    return json.loads(arquivo.read_text(encoding="utf-8"))
 
 
-def _conectar(caminho_banco: Path | None = None) -> sqlite3.Connection:
-    alvo = caminho_banco or BANCO_PADRAO
-    alvo.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(alvo))
-    conn.row_factory = sqlite3.Row
-    return conn
+def _salvar(dados: dict, arquivo: Path = ARQUIVO_CONTAS) -> None:
+    dados["contas"].sort(key=lambda c: c["email"])
+    arquivo.write_text(json.dumps(dados, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def inicializar_banco(caminho_banco: Path | None = None) -> None:
-    """Cria a tabela de usuarios e garante uma conta inicial de demonstracao."""
-    with _conectar(caminho_banco) as conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS usuarios (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                nome TEXT NOT NULL,
-                email TEXT NOT NULL UNIQUE,
-                organizacao TEXT DEFAULT '',
-                perfil TEXT NOT NULL DEFAULT 'Analista',
-                salt TEXT NOT NULL,
-                senha_hash TEXT NOT NULL,
-                criado_em TEXT NOT NULL,
-                ultimo_acesso TEXT
-            )
-            """
-        )
-        total = conn.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0]
-        if total == 0:
-            salt_hex, hash_hex = _gerar_hash_senha("geopro123")
-            agora = datetime.now(timezone.utc).isoformat()
-            conn.execute(
-                """
-                INSERT INTO usuarios (nome, email, organizacao, perfil, salt, senha_hash, criado_em)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    "Administrador GeoPro",
-                    "admin@geopro.br",
-                    "GeoPro Territorial",
-                    "Administrador",
-                    salt_hex,
-                    hash_hex,
-                    agora,
-                ),
-            )
-        conn.commit()
+def _publico(conta: dict) -> dict:
+    """Dados da conta sem sal nem hash."""
+    return {k: conta.get(k, "") for k in ("nome", "email", "organizacao", "perfil")}
 
 
-def cadastrar_usuario(
-    nome: str,
+def definir_conta(
     email: str,
     senha: str,
-    organizacao: str = "",
-    perfil: str = "Analista",
-    caminho_banco: Path | None = None,
-) -> tuple[bool, str, dict | None]:
-    """Valida e cadastra um novo usuario. Retorna (sucesso, mensagem, usuario_dict)."""
-    inicializar_banco(caminho_banco)
+    nome: str | None = None,
+    organizacao: str | None = None,
+    perfil: str | None = None,
+    arquivo: Path = ARQUIVO_CONTAS,
+) -> dict:
+    """Cria a conta ou atualiza a existente (senha e, se informados, os demais campos)."""
+    email = email.strip().lower()
+    if not EMAIL_REGEX.match(email):
+        raise ValueError("Informe um endereço de e-mail válido.")
+    if len(senha) < SENHA_MINIMA:
+        raise ValueError(f"A senha deve ter pelo menos {SENHA_MINIMA} caracteres.")
+    if perfil is not None and perfil not in PERFIS:
+        raise ValueError(f"Perfil deve ser um de: {', '.join(PERFIS)}.")
 
-    nome_limpo = nome.strip()
-    email_limpo = email.strip().lower()
-    org_limpa = organizacao.strip()
+    dados = carregar_contas(arquivo)
+    conta = next((c for c in dados["contas"] if c["email"] == email), None)
+    if conta is None:
+        if not nome or len(nome.strip()) < 2:
+            raise ValueError("Informe o nome da pessoa (--nome).")
+        conta = {"email": email, "nome": "", "organizacao": "", "perfil": "Analista"}
+        dados["contas"].append(conta)
+    if nome:
+        conta["nome"] = nome.strip()
+    if organizacao is not None:
+        conta["organizacao"] = organizacao.strip()
+    if perfil:
+        conta["perfil"] = perfil
 
-    if len(nome_limpo) < 2:
-        return False, "Informe seu nome completo (mínimo 2 caracteres).", None
-    if not EMAIL_REGEX.match(email_limpo):
-        return False, "Informe um endereço de e-mail válido.", None
-    if len(senha) < 6:
-        return False, "A senha deve ter pelo menos 6 caracteres.", None
-
-    salt_hex, hash_hex = _gerar_hash_senha(senha)
-    agora = datetime.now(timezone.utc).isoformat()
-
-    try:
-        with _conectar(caminho_banco) as conn:
-            cursor = conn.execute(
-                """
-                INSERT INTO usuarios (nome, email, organizacao, perfil, salt, senha_hash, criado_em, ultimo_acesso)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (nome_limpo, email_limpo, org_limpa, perfil, salt_hex, hash_hex, agora, agora),
-            )
-            conn.commit()
-            novo_id = cursor.lastrowid
-    except sqlite3.IntegrityError:
-        return False, "Já existe uma conta cadastrada com este e-mail.", None
-
-    return (
-        True,
-        "Conta criada com sucesso!",
-        {
-            "id": novo_id,
-            "nome": nome_limpo,
-            "email": email_limpo,
-            "organizacao": org_limpa,
-            "perfil": perfil,
-        },
-    )
+    sal = os.urandom(16)
+    conta["sal"] = sal.hex()
+    conta["hash"] = _derivar(senha, sal, dados["iteracoes"])
+    _salvar(dados, arquivo)
+    return _publico(conta)
 
 
-def autenticar_usuario(
-    email: str,
-    senha: str,
-    caminho_banco: Path | None = None,
-) -> tuple[bool, str, dict | None]:
-    """Autentica credenciais e atualiza data de ultimo acesso."""
-    inicializar_banco(caminho_banco)
+def remover_conta(email: str, arquivo: Path = ARQUIVO_CONTAS) -> bool:
+    dados = carregar_contas(arquivo)
+    antes = len(dados["contas"])
+    dados["contas"] = [c for c in dados["contas"] if c["email"] != email.strip().lower()]
+    if len(dados["contas"]) == antes:
+        return False
+    _salvar(dados, arquivo)
+    return True
 
-    email_limpo = email.strip().lower()
-    if not email_limpo or not senha:
+
+def autenticar_usuario(email: str, senha: str, arquivo: Path = ARQUIVO_CONTAS) -> tuple[bool, str, dict | None]:
+    """Confere e-mail e senha. Retorna (sucesso, mensagem, dados_da_conta)."""
+    email = (email or "").strip().lower()
+    if not email or not senha:
         return False, "Preencha e-mail e senha para entrar.", None
 
-    with _conectar(caminho_banco) as conn:
-        linha = conn.execute(
-            "SELECT * FROM usuarios WHERE email = ?",
-            (email_limpo,),
-        ).fetchone()
-
-        if linha is None or not _verificar_senha(senha, linha["salt"], linha["senha_hash"]):
-            return False, "E-mail ou senha incorretos.", None
-
-        agora = datetime.now(timezone.utc).isoformat()
-        conn.execute(
-            "UPDATE usuarios SET ultimo_acesso = ? WHERE id = ?",
-            (agora, linha["id"]),
-        )
-        conn.commit()
-
-    return (
-        True,
-        "Login realizado com sucesso!",
-        {
-            "id": int(linha["id"]),
-            "nome": str(linha["nome"]),
-            "email": str(linha["email"]),
-            "organizacao": str(linha["organizacao"] or ""),
-            "perfil": str(linha["perfil"]),
-        },
-    )
+    dados = carregar_contas(arquivo)
+    conta = next((c for c in dados["contas"] if c["email"] == email), None)
+    # Deriva mesmo sem conta, para o tempo de resposta nao revelar quais e-mails existem.
+    sal = bytes.fromhex(conta["sal"]) if conta else b"\0" * 16
+    calculado = _derivar(senha, sal, dados["iteracoes"])
+    if conta is None or not hmac.compare_digest(calculado, conta["hash"]):
+        return False, "E-mail ou senha incorretos.", None
+    return True, "Acesso liberado.", _publico(conta)
 
 
-def listar_usuarios(caminho_banco: Path | None = None) -> list[dict]:
-    """Lista usuarios cadastrados (sem expor salt ou hash de senha)."""
-    inicializar_banco(caminho_banco)
-    with _conectar(caminho_banco) as conn:
-        linhas = conn.execute(
-            "SELECT id, nome, email, organizacao, perfil, criado_em, ultimo_acesso FROM usuarios ORDER BY id ASC"
-        ).fetchall()
-    return [dict(l) for l in linhas]
+def listar_usuarios(arquivo: Path = ARQUIVO_CONTAS) -> list[dict]:
+    """Contas cadastradas, sem sal nem hash."""
+    return [_publico(c) for c in carregar_contas(arquivo)["contas"]]
+
+
+def contas_para_navegador(arquivo: Path = ARQUIVO_CONTAS) -> dict:
+    """O que as paginas HTML precisam para conferir a senha (sem a senha)."""
+    dados = carregar_contas(arquivo)
+    return {
+        "algoritmo": dados["algoritmo"],
+        "iteracoes": dados["iteracoes"],
+        "contas": [{**_publico(c), "sal": c["sal"], "hash": c["hash"]} for c in dados["contas"]],
+    }

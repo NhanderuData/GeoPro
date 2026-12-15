@@ -1,0 +1,14 @@
+{
+  "algoritmo": "PBKDF2-SHA256",
+  "iteracoes": 200000,
+  "contas": [
+    {
+      "email": "admin@geopro.br",
+      "nome": "Administrador GeoPro",
+      "organizacao": "GeoPro Territorial",
+      "perfil": "Administrador",
+      "sal": "d698604da066256740c1c10bf900659f",
+      "hash": "132421d8ee605d91c23cd7dc5ba834efc1f4d6cf14a304811857473635323c92"
+    }
+  ]
+}

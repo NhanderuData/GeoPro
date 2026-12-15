@@ -1,83 +1,38 @@
-<div class="atlas-login-backdrop" id="atlasLogin" role="dialog" aria-modal="true" aria-labelledby="atlasLoginTitulo">
-  <div class="atlas-login-card">
-    <div class="atlas-login-head">
-      <div class="atlas-login-logo">GP</div>
-      <div class="atlas-login-brand">
-        <h2 id="atlasLoginTitulo">GeoPro · Acesso à Plataforma</h2>
-        <p>Inteligência Territorial e Relevo 3D — Nerópolis (GO)</p>
-      </div>
-      <button class="atlas-btn is-icon" type="button" data-acao="tema" title="Alternar paleta escura/clara" aria-label="Alternar paleta escura/clara">
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3.2"/><path d="M8 1.5v1.8M8 12.7v1.8M1.5 8h1.8M12.7 8h1.8M3.4 3.4l1.3 1.3M11.3 11.3l1.3 1.3M12.6 3.4l-1.3 1.3M4.7 11.3l-1.3 1.3"/></svg>
-      </button>
-    </div>
+<div class="atlas-login" id="atlasLogin" role="dialog" aria-modal="true" aria-labelledby="atlasLoginTitulo" hidden>
+  <form class="atlas-login-card" id="atlasLoginForm" novalidate>
+    <div class="atlas-login-marca"><!--@marca--></div>
+    <h2 class="atlas-login-titulo" id="atlasLoginTitulo">Entrar no GeoPro</h2>
+    <p class="atlas-login-sub">Inteligência territorial de Nerópolis (GO)</p>
 
-    <div class="atlas-login-tabs" role="tablist">
-      <button type="button" class="is-ativo" data-login-aba="entrar" role="tab" aria-selected="true">Entrar</button>
-      <button type="button" data-login-aba="cadastrar" role="tab" aria-selected="false">Criar conta</button>
-    </div>
+    <div class="atlas-login-alerta" id="atlasLoginAlerta" role="alert" hidden></div>
 
-    <div class="atlas-login-alerta" id="atlasLoginAlerta" hidden role="alert"></div>
+    <label class="atlas-login-campo">
+      <span>E-mail</span>
+      <input id="atlasLoginEmail" name="email" type="email" inputmode="email" autocomplete="username" spellcheck="false" required>
+    </label>
 
-    <form id="atlasFormEntrar" class="atlas-login-form" novalidate>
-      <label class="atlas-login-campo">
-        <span>E-mail</span>
-        <input id="atlasLoginEmail" type="email" placeholder="seu.email@organizacao.gov.br" autocomplete="email" required />
-      </label>
+    <label class="atlas-login-campo">
+      <span>Senha</span>
+      <span class="atlas-login-senha">
+        <input id="atlasLoginSenha" name="senha" type="password" autocomplete="current-password" required>
+        <button class="atlas-login-olho" type="button" data-mostrar-senha aria-label="Mostrar senha" aria-pressed="false">
+          <svg class="is-aberto" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="2"/></svg>
+          <svg class="is-fechado" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l12 12M6.6 3.7A6.6 6.6 0 0 1 8 3.5C12 3.5 14.5 8 14.5 8a12 12 0 0 1-1.9 2.5M10.1 10.6A3 3 0 0 1 5.4 6.4M4.1 5.1A11.6 11.6 0 0 0 1.5 8S4 12.5 8 12.5a6.4 6.4 0 0 0 2.7-.6"/></svg>
+        </button>
+      </span>
+      <small class="atlas-login-caps" id="atlasLoginCaps" hidden>Caps Lock está ativado</small>
+    </label>
 
-      <label class="atlas-login-campo">
-        <span>Senha</span>
-        <div class="atlas-login-senha">
-          <input id="atlasLoginSenha" type="password" placeholder="Digite sua senha" autocomplete="current-password" required />
-          <button type="button" data-mostrar-senha="atlasLoginSenha">Mostrar</button>
-        </div>
-      </label>
+    <label class="atlas-login-check">
+      <input id="atlasLoginLembrar" type="checkbox" checked>
+      <span>Manter conectado neste navegador</span>
+    </label>
 
-      <label class="atlas-login-check">
-        <input id="atlasLoginLembrar" type="checkbox" checked />
-        <span>Manter sessão neste navegador</span>
-      </label>
+    <button class="atlas-login-entrar" id="atlasLoginEntrar" type="submit">
+      <span class="atlas-login-rotulo">Entrar</span>
+      <span class="atlas-login-girando" aria-hidden="true"></span>
+    </button>
 
-      <button class="atlas-login-submit" type="submit">Entrar na plataforma</button>
-
-      <div class="atlas-login-divisor"><span>ou</span></div>
-
-      <button class="atlas-login-demo" id="atlasLoginDemo" type="button">Entrar com conta de demonstração</button>
-
-      <div class="atlas-login-dica">
-        Conta padrão: <code>admin@geopro.br</code> · Senha: <code>geopro123</code>
-      </div>
-    </form>
-
-    <form id="atlasFormCadastrar" class="atlas-login-form" hidden novalidate>
-      <label class="atlas-login-campo">
-        <span>Nome completo</span>
-        <input id="atlasCadNome" type="text" placeholder="Ex.: Rafael Drago" autocomplete="name" required />
-      </label>
-
-      <label class="atlas-login-campo">
-        <span>E-mail</span>
-        <input id="atlasCadEmail" type="email" placeholder="voce@exemplo.com" autocomplete="email" required />
-      </label>
-
-      <label class="atlas-login-campo">
-        <span>Organização / Perfil (opcional)</span>
-        <input id="atlasCadOrg" type="text" placeholder="Ex.: Planejamento Territorial" autocomplete="organization" />
-      </label>
-
-      <label class="atlas-login-campo">
-        <span>Senha (mínimo 6 caracteres)</span>
-        <div class="atlas-login-senha">
-          <input id="atlasCadSenha" type="password" placeholder="Crie uma senha" autocomplete="new-password" required />
-          <button type="button" data-mostrar-senha="atlasCadSenha">Mostrar</button>
-        </div>
-      </label>
-
-      <label class="atlas-login-campo">
-        <span>Confirmar senha</span>
-        <input id="atlasCadConfirma" type="password" placeholder="Repita a senha" autocomplete="new-password" required />
-      </label>
-
-      <button class="atlas-login-submit" type="submit">Criar conta e acessar</button>
-    </form>
-  </div>
+    <p class="atlas-login-rodape">Acesso restrito. Para obter uma conta, fale com o administrador do GeoPro.</p>
+  </form>
 </div>

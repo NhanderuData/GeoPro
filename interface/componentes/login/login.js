@@ -1,86 +1,87 @@
-/* Componente GeoAtlas.Login: autenticacao imediata ao abrir qualquer pagina */
+/*
+ * Login do GeoPro: somente entrar (as contas sao criadas pelo administrador
+ * com `python -m geopro conta adicionar`). O empacotador embute a lista de
+ * contas em window.GEOPRO_CONTAS, com a senha como PBKDF2-SHA256 + sal; aqui
+ * o navegador deriva a senha digitada com WebCrypto e compara.
+ *
+ * Dois modos:
+ *   - sobreposto (painel, relevo): cobre a pagina ate entrar;
+ *   - pagina (<body data-login-modo="pagina">, login.html): ao entrar vai para
+ *     o portal (data-login-destino, padrao index.html).
+ *
+ * A sessao fica em localStorage/sessionStorage ("geopro_sessao_v1"), a mesma
+ * chave que o portal index.html confere.
+ *
+ * Atencao: em paginas estaticas isso e uma porta de entrada, nao uma protecao
+ * forte; os dados ja estao no HTML. Ver README.
+ */
 GeoAtlas.Login = (() => {
   "use strict";
 
-  const CHAVE_USUARIOS = "geopro_usuarios_v1";
   const CHAVE_SESSAO = "geopro_sessao_v1";
-  let memoriaSessao = null;
+  const CHAVE_LEGADO = "geopro_usuarios_v1"; // cadastro local antigo, descontinuado
+  const CONTAS = window.GEOPRO_CONTAS || { iteracoes: 200000, contas: [] };
+  const SAL_VAZIO = "00".repeat(16);
 
-  function lerStorage(chave) {
-    try {
-      return localStorage.getItem(chave) || sessionStorage.getItem(chave);
-    } catch (_) {
-      return null;
-    }
+  const hexParaBytes = hex => new Uint8Array(hex.match(/../g).map(h => parseInt(h, 16)));
+  const bytesParaHex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
+
+  async function derivar(senha, salHex) {
+    const chave = await crypto.subtle.importKey("raw", new TextEncoder().encode(senha), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits(
+      { name: "PBKDF2", hash: "SHA-256", salt: hexParaBytes(salHex), iterations: CONTAS.iteracoes },
+      chave,
+      256
+    );
+    return bytesParaHex(bits);
   }
 
-  async function hashSenha(senha) {
-    const texto = "geopro_salt_v1:" + senha;
-    if (window.crypto && window.crypto.subtle) {
-      const bytes = new TextEncoder().encode(texto);
-      const buf = await window.crypto.subtle.digest("SHA-256", bytes);
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-    }
-    let h = 2166136261;
-    for (let i = 0; i < texto.length; i++) {
-      h ^= texto.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return (h >>> 0).toString(16);
+  // Comparacao em tempo constante (nao para no primeiro caractere diferente).
+  function iguais(a, b) {
+    if (a.length !== b.length) return false;
+    let dif = 0;
+    for (let i = 0; i < a.length; i++) dif |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return dif === 0;
   }
 
-  async function obterUsuarios() {
-    let lista = [];
-    try {
-      lista = JSON.parse(localStorage.getItem(CHAVE_USUARIOS) || "[]");
-    } catch (_) {
-      lista = [];
-    }
-    if (!Array.isArray(lista) || lista.length === 0) {
-      lista = [
-        {
-          nome: "Administrador GeoPro",
-          email: "admin@geopro.br",
-          organizacao: "GeoPro Territorial",
-          perfil: "Administrador",
-          senhaHash: await hashSenha("geopro123")
-        }
-      ];
-      try { localStorage.setItem(CHAVE_USUARIOS, JSON.stringify(lista)); } catch (_) { /* ignore */ }
-    }
-    return lista;
+  const contaPorEmail = email => CONTAS.contas.find(c => c.email === email) || null;
+
+  async function verificar(email, senha) {
+    const conta = contaPorEmail(email);
+    // Deriva mesmo sem conta: o tempo de resposta nao revela quais e-mails existem.
+    const calculado = await derivar(senha, conta ? conta.sal : SAL_VAZIO);
+    return conta && iguais(calculado, conta.hash) ? conta : null;
   }
 
   function lerSessao() {
-    if (memoriaSessao) return memoriaSessao;
-    const bruto = lerStorage(CHAVE_SESSAO);
+    let bruto = null;
+    try { bruto = localStorage.getItem(CHAVE_SESSAO) || sessionStorage.getItem(CHAVE_SESSAO); } catch (_) { /* sem storage */ }
     if (!bruto) return null;
     try {
-      return JSON.parse(bruto);
+      const sessao = JSON.parse(bruto);
+      // So vale sessao de conta que ainda existe (ex.: contas de demonstracao/cadastro antigos caem aqui).
+      return sessao && contaPorEmail(sessao.email) ? sessao : null;
     } catch (_) {
       return null;
     }
   }
 
-  function gravarSessao(usuario, lembrar) {
+  function gravarSessao(conta, lembrar) {
     const dados = {
-      nome: usuario.nome,
-      email: usuario.email,
-      organizacao: usuario.organizacao || "",
-      perfil: usuario.perfil || "Analista",
+      nome: conta.nome,
+      email: conta.email,
+      organizacao: conta.organizacao || "",
+      perfil: conta.perfil || "Analista",
       loginEm: new Date().toISOString()
     };
-    memoriaSessao = dados;
-    const json = JSON.stringify(dados);
     try {
-      if (lembrar) localStorage.setItem(CHAVE_SESSAO, json);
-      else sessionStorage.setItem(CHAVE_SESSAO, json);
-    } catch (_) { /* fallback em memoria */ }
+      limparSessao();
+      (lembrar ? localStorage : sessionStorage).setItem(CHAVE_SESSAO, JSON.stringify(dados));
+    } catch (_) { /* sem storage: vale so nesta pagina */ }
     return dados;
   }
 
   function limparSessao() {
-    memoriaSessao = null;
     try {
       localStorage.removeItem(CHAVE_SESSAO);
       sessionStorage.removeItem(CHAVE_SESSAO);
@@ -90,155 +91,124 @@ GeoAtlas.Login = (() => {
   function iniciar() {
     const modal = document.getElementById("atlasLogin");
     if (!modal) return;
+    try { localStorage.removeItem(CHAVE_LEGADO); } catch (_) { /* ignore */ }
 
-    const btnUsuario = document.getElementById("atlasUsuarioBtn");
-    const elAvatar = document.getElementById("atlasUsuarioAvatar");
-    const elNome = document.getElementById("atlasUsuarioNome");
+    const modoPagina = document.body.dataset.loginModo === "pagina";
+    const destino = document.body.dataset.loginDestino || "index.html";
+    const form = document.getElementById("atlasLoginForm");
+    const campoEmail = document.getElementById("atlasLoginEmail");
+    const campoSenha = document.getElementById("atlasLoginSenha");
+    const lembrar = document.getElementById("atlasLoginLembrar");
     const alerta = document.getElementById("atlasLoginAlerta");
-    const formEntrar = document.getElementById("atlasFormEntrar");
-    const formCadastrar = document.getElementById("atlasFormCadastrar");
+    const caps = document.getElementById("atlasLoginCaps");
+    const botaoEntrar = document.getElementById("atlasLoginEntrar");
+    const olho = modal.querySelector("[data-mostrar-senha]");
+    const btnUsuario = document.getElementById("atlasUsuarioBtn");
 
-    function mostrarAlerta(msg, tipo = "is-erro") {
+    function mostrarAlerta(msg) {
       alerta.textContent = msg;
-      alerta.className = "atlas-login-alerta " + tipo;
       alerta.hidden = false;
+      form.classList.remove("is-erro");
+      void form.offsetWidth; // reinicia a animacao de "nao"
+      form.classList.add("is-erro");
     }
 
-    function atualizarCabecalho(usuario) {
-      if (!btnUsuario || !usuario) return;
-      const nome = String(usuario.nome || "Usuário").trim();
+    function atualizarCabecalho(sessao) {
+      if (!btnUsuario) return;
+      const nome = String(sessao.nome || "Usuário").trim();
       const partes = nome.split(/\s+/);
-      const iniciais = ((partes[0]?.[0] || "U") + (partes[1]?.[0] || "")).toUpperCase();
-      if (elAvatar) elAvatar.textContent = iniciais;
-      if (elNome) elNome.textContent = partes[0];
-      btnUsuario.title = `${nome} (${usuario.email || ""}) — Clique para sair`;
+      document.getElementById("atlasUsuarioAvatar").textContent = ((partes[0]?.[0] || "U") + (partes[1]?.[0] || "")).toUpperCase();
+      document.getElementById("atlasUsuarioNome").textContent = partes[0];
+      btnUsuario.title = `${nome} (${sessao.email}) · clique para sair`;
+      btnUsuario.hidden = false;
     }
 
-    function liberarAcesso(usuario, imediato = false) {
-      atualizarCabecalho(usuario);
-      if (imediato) {
+    function liberar(sessao, imediato = false) {
+      if (modoPagina) {
+        location.replace(destino);
+        return;
+      }
+      atualizarCabecalho(sessao);
+      document.documentElement.classList.remove("atlas-bloqueado");
+      modal.classList.add("is-saindo");
+      setTimeout(() => {
         modal.hidden = true;
-        modal.classList.add("is-autenticado");
-      } else {
-        modal.classList.add("is-autenticado");
-        setTimeout(() => { modal.hidden = true; }, 240);
-      }
-      setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
+        modal.classList.remove("is-saindo");
+      }, imediato ? 0 : 320);
+      setTimeout(() => dispatchEvent(new Event("resize")), 60);
     }
 
-    function exibirTelaLogin() {
+    function exibir() {
       alerta.hidden = true;
+      form.reset();
+      lembrar.checked = true;
       modal.hidden = false;
-      requestAnimationFrame(() => modal.classList.remove("is-autenticado"));
+      if (!modoPagina) document.documentElement.classList.add("atlas-bloqueado");
+      if (btnUsuario) btnUsuario.hidden = true;
+      requestAnimationFrame(() => campoEmail.focus());
     }
 
-    // Verifica sessao logo ao iniciar
     const sessao = lerSessao();
-    if (sessao) {
-      liberarAcesso(sessao, true);
-    } else {
-      exibirTelaLogin();
-    }
+    if (sessao) liberar(sessao, true);
+    else exibir();
 
-    // Alternar abas Entrar / Criar conta
-    modal.querySelectorAll("[data-login-aba]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const alvo = btn.dataset.loginAba;
-        modal.querySelectorAll("[data-login-aba]").forEach(b => {
-          const ativo = b === btn;
-          b.classList.toggle("is-ativo", ativo);
-          b.setAttribute("aria-selected", ativo ? "true" : "false");
-        });
-        formEntrar.hidden = alvo !== "entrar";
-        formCadastrar.hidden = alvo !== "cadastrar";
-        alerta.hidden = true;
-      });
+    olho.addEventListener("click", () => {
+      const mostrar = campoSenha.type === "password";
+      campoSenha.type = mostrar ? "text" : "password";
+      olho.setAttribute("aria-pressed", String(mostrar));
+      olho.setAttribute("aria-label", mostrar ? "Ocultar senha" : "Mostrar senha");
+      campoSenha.focus();
     });
 
-    // Mostrar/ocultar senha
-    modal.querySelectorAll("[data-mostrar-senha]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const campo = document.getElementById(btn.dataset.mostrarSenha);
-        if (!campo) return;
-        const oculto = campo.type === "password";
-        campo.type = oculto ? "text" : "password";
-        btn.textContent = oculto ? "Ocultar" : "Mostrar";
-      });
-    });
+    const conferirCaps = e => { if (e.getModifierState) caps.hidden = !e.getModifierState("CapsLock"); };
+    campoSenha.addEventListener("keydown", conferirCaps);
+    campoSenha.addEventListener("keyup", conferirCaps);
+    campoSenha.addEventListener("blur", () => { caps.hidden = true; });
+    [campoEmail, campoSenha].forEach(c => c.addEventListener("input", () => { alerta.hidden = true; }));
 
-    // Submit Login
-    formEntrar.addEventListener("submit", async e => {
+    form.addEventListener("submit", async e => {
       e.preventDefault();
-      const email = document.getElementById("atlasLoginEmail").value.trim().toLowerCase();
-      const senha = document.getElementById("atlasLoginSenha").value;
-      const lembrar = document.getElementById("atlasLoginLembrar").checked;
-
+      if (botaoEntrar.disabled) return;
+      const email = campoEmail.value.trim().toLowerCase();
+      const senha = campoSenha.value;
       if (!email || !senha) {
-        mostrarAlerta("Preencha e-mail e senha para entrar.");
+        mostrarAlerta("Informe e-mail e senha.");
+        (email ? campoSenha : campoEmail).focus();
+        return;
+      }
+      if (!window.crypto?.subtle) {
+        mostrarAlerta("Este navegador bloqueou a verificação de senha. Abra o GeoPro por https ou pelo arquivo local.");
         return;
       }
 
-      const usuarios = await obterUsuarios();
-      const hash = await hashSenha(senha);
-      const encontrado = usuarios.find(u => u.email === email && u.senhaHash === hash);
-      if (!encontrado) {
-        mostrarAlerta("E-mail ou senha incorretos.");
-        return;
+      botaoEntrar.disabled = true;
+      form.classList.add("is-verificando");
+      try {
+        const conta = await verificar(email, senha);
+        if (!conta) {
+          mostrarAlerta("E-mail ou senha incorretos.");
+          campoSenha.select();
+          return;
+        }
+        liberar(gravarSessao(conta, lembrar.checked));
+      } catch (_) {
+        mostrarAlerta("Não foi possível verificar a senha. Tente novamente.");
+      } finally {
+        botaoEntrar.disabled = false;
+        form.classList.remove("is-verificando");
       }
-
-      const dados = gravarSessao(encontrado, lembrar);
-      liberarAcesso(dados);
     });
 
-    // Acesso rapido demo
-    document.getElementById("atlasLoginDemo")?.addEventListener("click", async () => {
-      const usuarios = await obterUsuarios();
-      const dados = gravarSessao(usuarios[0], true);
-      liberarAcesso(dados);
-    });
-
-    // Submit Cadastro
-    formCadastrar.addEventListener("submit", async e => {
-      e.preventDefault();
-      const nome = document.getElementById("atlasCadNome").value.trim();
-      const email = document.getElementById("atlasCadEmail").value.trim().toLowerCase();
-      const org = document.getElementById("atlasCadOrg").value.trim();
-      const senha = document.getElementById("atlasCadSenha").value;
-      const confirma = document.getElementById("atlasCadConfirma").value;
-
-      if (nome.length < 2) return mostrarAlerta("Informe seu nome (mínimo 2 caracteres).");
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return mostrarAlerta("Informe um e-mail válido.");
-      if (senha.length < 6) return mostrarAlerta("A senha deve ter pelo menos 6 caracteres.");
-      if (senha !== confirma) return mostrarAlerta("A confirmação de senha não confere.");
-
-      const usuarios = await obterUsuarios();
-      if (usuarios.some(u => u.email === email)) {
-        return mostrarAlerta("Já existe uma conta cadastrada com este e-mail.");
-      }
-
-      const novo = {
-        nome,
-        email,
-        organizacao: org,
-        perfil: "Analista",
-        senhaHash: await hashSenha(senha)
-      };
-      usuarios.push(novo);
-      try { localStorage.setItem(CHAVE_USUARIOS, JSON.stringify(usuarios)); } catch (_) { /* ignore */ }
-      const dados = gravarSessao(novo, true);
-      liberarAcesso(dados);
-    });
-
-    // Botao Sair no cabecalho
     btnUsuario?.addEventListener("click", () => {
       limparSessao();
+      // Dentro do portal (iframe), sair leva todo o portal para a tela de entrada.
       if (window.self !== window.top) {
-        try { window.top.location.replace("../../login.html"); return; } catch (_) { /* ignore */ }
+        try { window.top.location.replace(new URL("../../login.html", location.href).href); return; } catch (_) { /* outro dominio */ }
       }
-      exibirTelaLogin();
+      exibir();
     });
   }
 
   iniciar();
-  return { iniciar, lerSessao, limparSessao };
+  return { lerSessao, limparSessao };
 })();
