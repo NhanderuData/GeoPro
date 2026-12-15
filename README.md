@@ -34,35 +34,6 @@ Atalhos: `Ctrl+K` busca · `+`/`-` zoom · `0` restaura o enquadramento ·
 
 ## Gerar novamente
 
-### 1. Painel Territorial 2D Interativo (Folium)
-- **Mapas base selecionáveis (sem API key):** Mapa Claro Topográfico (Esri), Cinza Minimalista (Esri), Ruas (OpenStreetMap), Satélite (Esri World Imagery) e Fundo Neutro.
-- **Demografia por setor censitário (IBGE Censo 2022):** população, domicílios, densidade (`hab/km²`) e situação (urbano/rural).
-- **Cobertura de Saúde e Educação:** distância métrica (projeção SIRGAS 2000 UTM automática) de cada setor até a unidade mais próxima, destacando setores dentro e fora do raio configurado.
-- **Declividade do terreno (EMBRAPA):** camada raster gerada a partir do DEM Copernicus 30 m sobreposta ao mapa 2D.
-- **Infraestrutura e Meio Ambiente:** unidades de saúde (CNES/SES-GO em Goiás; OSM nos demais estados), escolas filtradas estritamente no limite municipal, equipamentos públicos, rios, vias e faixa indicativa de atenção hídrica configurável.
-
-### 2. Relevo & Declividade 3D Interativo (Plotly)
-- Download e mosaico automático de tiles **Copernicus GLO-30 (30 m)** para qualquer município do Brasil.
-- **Alternância em tempo real no 3D** entre **Altitude (m)** e **Declividade (%)**.
-- Limite municipal, cursos d'água (OSM) e sede/prefeitura projetados com interpolação bilinear exata sobre o terreno.
-
-### 3. Painel de Gráficos, Estatísticas & Relatório
-- Top 10 setores censitários mais populosos.
-- Distribuição **Urbano vs. Rural** (população e domicílios).
-- **Perfil de altitude (hipsometria)** e **classes de declividade EMBRAPA**.
-- **Cobertura populacional** de saúde e educação + ranking de **setores prioritários**.
-- Exportação de relatório imprimível/PDF (`.html`), Markdown (`.md`), indicadores (`.json`) e tabela de setores (`.csv`).
-
-### 4. Aplicativo Interativo Multi-Municípios (Streamlit)
-- Escolha **qualquer UF e município do Brasil** direto na interface.
-- Ajuste ao vivo o **raio de cobertura de saúde/educação**, **faixa hídrica**, **exagero vertical 3D** e **suavização do DEM**.
-- Baixe os mapas HTML, CSV enriquecido e relatório executivo em 1 clique.
-
----
-
-## Como Executar
-
-### 1. Instalar dependências
 ```powershell
 python -m pip install -r requirements.txt
 python -m geopro            # painel + relevo
@@ -82,6 +53,30 @@ Os scripts antigos continuam funcionando como atalhos:
 `carregar_neropolis.py`, `gerar_painel_territorial.py` e
 `gerar_relevo_3d_neropolis.py`.
 
+## App multimunicípios, portal e relatórios
+
+Além das páginas acima, o repositório tem um pipeline que roda para qualquer
+município do Brasil, com parâmetros ajustáveis (raio de cobertura, faixa
+hídrica, exagero do 3D, suavização do DEM):
+
+```powershell
+streamlit run app.py
+```
+
+```powershell
+python -m geopro.cli --codigo-ibge 5214507 --uf GO
+```
+
+Ele baixa os dados de cada município para `dados/<municipio>/` (com cache em
+`dados/_cache/`) e gera painel 2D (Folium), relevo 3D, análise estatística e
+relatório (`.html`, `.md`, `.json`, `.csv`). O portal [`index.html`](index.html)
+reúne as páginas de Nerópolis para publicar no GitHub Pages.
+
+Atenção: para Nerópolis o `geopro.cli` grava com os mesmos nomes do painel e do
+relevo GeoAtlas (`painel_territorial_neropolis.html`,
+`mapa_3d_neropolis_sem_vegetacao.html`). Depois de rodá-lo, use
+`python -m geopro` para gerar de novo as versões GeoAtlas.
+
 ## Estrutura
 
 ```
@@ -94,6 +89,8 @@ geopro/                      pacote Python
   cobertura.py               alcance por raio e cobertura de cada setor
   terreno.py                 relevo sombreado, declividade e leitura do cursor (2D)
   painel.py  relevo.py       preparam os dados de cada página
+  cli.py  dados.py  analise.py  graficos.py  painel2d.py  relevo3d.py  relatorio.py
+                             pipeline multimunicípios (app.py / geopro.cli)
   interface.py               empacota os componentes em um HTML único
 interface/
   base/                      tokens.css, base.css, nucleo.js (formatação, tema, atalhos)
@@ -104,6 +101,7 @@ interface/
     painel/  tematica.js  mapa.js  app.js
     relevo/  cena.js  app.js
 dados/neropolis/             dados locais de Nerópolis e páginas geradas
+app.py  index.html           app Streamlit e portal web
 ```
 
 Cada página declara em `pagina.json` os componentes que usa. No modelo

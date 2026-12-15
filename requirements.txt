@@ -1,3 +1,5 @@
+fiona>=1.10
+folium>=0.20
 geobr==0.2.2
 geopandas>=1.0,<1.2
 imagecodecs>=2025.3
