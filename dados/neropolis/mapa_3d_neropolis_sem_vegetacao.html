@@ -746,6 +746,321 @@ html.atlas-saindo .atlas-app {
   color: var(--text-dim);
 }
 
+/* ---- componentes/login/login.css ---- */
+/* Componente de Login GeoAtlas: bloqueia a tela inicial ate autenticar */
+.atlas-login-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(11, 10, 9, 0.78);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  opacity: 1;
+  transition: opacity 0.24s var(--curve-smooth);
+}
+
+:root[data-palette="light"] .atlas-login-backdrop {
+  background: rgba(241, 240, 238, 0.82);
+}
+
+.atlas-login-backdrop.is-autenticado {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.atlas-login-backdrop[hidden] {
+  display: none !important;
+}
+
+.atlas-login-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface-glass);
+  border: 1px solid var(--border-medium);
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: var(--shadow-pop);
+  color: var(--text-primary);
+}
+
+.atlas-login-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.atlas-login-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #38bdf8, #0f766e);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.28);
+}
+
+.atlas-login-brand {
+  flex: 1;
+  min-width: 0;
+}
+
+.atlas-login-brand h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.atlas-login-brand p {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.atlas-login-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 16px;
+}
+
+.atlas-login-tabs button {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.16s var(--curve-std);
+}
+
+.atlas-login-tabs button.is-ativo {
+  background: var(--surface-card);
+  color: var(--text-primary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.atlas-login-alerta {
+  padding: 9px 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  margin-bottom: 13px;
+  line-height: 1.4;
+}
+
+.atlas-login-alerta.is-erro {
+  background: rgba(248, 113, 113, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.38);
+  color: var(--danger);
+}
+
+.atlas-login-alerta.is-ok {
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  color: var(--accent-highlight);
+}
+
+.atlas-login-form[hidden] {
+  display: none !important;
+}
+
+.atlas-login-campo {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.atlas-login-campo > span {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 5px;
+}
+
+.atlas-login-campo input {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border-medium);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.atlas-login-campo input:focus {
+  border-color: var(--accent-highlight);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.atlas-login-senha {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.atlas-login-senha input {
+  padding-right: 68px;
+}
+
+.atlas-login-senha button {
+  position: absolute;
+  right: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.atlas-login-senha button:hover {
+  color: var(--text-primary);
+}
+
+.atlas-login-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 2px 0 14px;
+  cursor: pointer;
+}
+
+.atlas-login-submit {
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0284c7, #0f766e);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.atlas-login-submit:hover {
+  filter: brightness(1.08);
+}
+
+.atlas-login-divisor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+  color: var(--text-dim);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.atlas-login-divisor::before,
+.atlas-login-divisor::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.atlas-login-demo {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-medium);
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.atlas-login-demo:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.atlas-login-dica {
+  margin-top: 12px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.atlas-login-dica code {
+  font-family: var(--font-mono);
+  color: var(--accent-highlight);
+}
+
+/* Botao de usuario logado no cabecalho GeoAtlas */
+.atlas-user-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 5px !important;
+  font-size: 12px;
+}
+
+.atlas-user-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #38bdf8, #0f766e);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.atlas-user-nome {
+  font-weight: 600;
+  color: var(--text-primary);
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atlas-user-sair {
+  font-size: 11px;
+  color: var(--danger);
+  font-weight: 600;
+  padding-left: 5px;
+  border-left: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 720px) {
+  .atlas-user-nome { display: none; }
+}
+
 /* ---- paginas/relevo/relevo.css ---- */
 /* Cena 3D ocupa o palco inteiro; o painel lateral flutua por cima. */
 #cena .modebar-container { display: none; }
@@ -817,6 +1132,12 @@ html.atlas-saindo .atlas-app {
   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5V2h3M9 2h3v3M12 9v3H9M5 12H2V9"/></svg>
 </button>
 
+        <button class="atlas-btn atlas-user-btn" id="atlasUsuarioBtn" type="button" title="Encerrar sessão">
+  <span class="atlas-user-avatar" id="atlasUsuarioAvatar">GP</span>
+  <span class="atlas-user-nome" id="atlasUsuarioNome">Entrar</span>
+  <span class="atlas-user-sair">Sair</span>
+</button>
+
       </div>
     </header>
 
@@ -874,6 +1195,90 @@ html.atlas-saindo .atlas-app {
 </footer>
 
     <div class="atlas-tooltip" data-dica role="tooltip"></div>
+
+    <div class="atlas-login-backdrop" id="atlasLogin" role="dialog" aria-modal="true" aria-labelledby="atlasLoginTitulo">
+  <div class="atlas-login-card">
+    <div class="atlas-login-head">
+      <div class="atlas-login-logo">GP</div>
+      <div class="atlas-login-brand">
+        <h2 id="atlasLoginTitulo">GeoPro · Acesso à Plataforma</h2>
+        <p>Inteligência Territorial e Relevo 3D — Nerópolis (GO)</p>
+      </div>
+      <button class="atlas-btn is-icon" type="button" data-acao="tema" title="Alternar paleta escura/clara" aria-label="Alternar paleta escura/clara">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3.2"/><path d="M8 1.5v1.8M8 12.7v1.8M1.5 8h1.8M12.7 8h1.8M3.4 3.4l1.3 1.3M11.3 11.3l1.3 1.3M12.6 3.4l-1.3 1.3M4.7 11.3l-1.3 1.3"/></svg>
+      </button>
+    </div>
+
+    <div class="atlas-login-tabs" role="tablist">
+      <button type="button" class="is-ativo" data-login-aba="entrar" role="tab" aria-selected="true">Entrar</button>
+      <button type="button" data-login-aba="cadastrar" role="tab" aria-selected="false">Criar conta</button>
+    </div>
+
+    <div class="atlas-login-alerta" id="atlasLoginAlerta" hidden role="alert"></div>
+
+    <form id="atlasFormEntrar" class="atlas-login-form" novalidate>
+      <label class="atlas-login-campo">
+        <span>E-mail</span>
+        <input id="atlasLoginEmail" type="email" placeholder="seu.email@organizacao.gov.br" autocomplete="email" required />
+      </label>
+
+      <label class="atlas-login-campo">
+        <span>Senha</span>
+        <div class="atlas-login-senha">
+          <input id="atlasLoginSenha" type="password" placeholder="Digite sua senha" autocomplete="current-password" required />
+          <button type="button" data-mostrar-senha="atlasLoginSenha">Mostrar</button>
+        </div>
+      </label>
+
+      <label class="atlas-login-check">
+        <input id="atlasLoginLembrar" type="checkbox" checked />
+        <span>Manter sessão neste navegador</span>
+      </label>
+
+      <button class="atlas-login-submit" type="submit">Entrar na plataforma</button>
+
+      <div class="atlas-login-divisor"><span>ou</span></div>
+
+      <button class="atlas-login-demo" id="atlasLoginDemo" type="button">Entrar com conta de demonstração</button>
+
+      <div class="atlas-login-dica">
+        Conta padrão: <code>admin@geopro.br</code> · Senha: <code>geopro123</code>
+      </div>
+    </form>
+
+    <form id="atlasFormCadastrar" class="atlas-login-form" hidden novalidate>
+      <label class="atlas-login-campo">
+        <span>Nome completo</span>
+        <input id="atlasCadNome" type="text" placeholder="Ex.: Rafael Drago" autocomplete="name" required />
+      </label>
+
+      <label class="atlas-login-campo">
+        <span>E-mail</span>
+        <input id="atlasCadEmail" type="email" placeholder="voce@exemplo.com" autocomplete="email" required />
+      </label>
+
+      <label class="atlas-login-campo">
+        <span>Organização / Perfil (opcional)</span>
+        <input id="atlasCadOrg" type="text" placeholder="Ex.: Planejamento Territorial" autocomplete="organization" />
+      </label>
+
+      <label class="atlas-login-campo">
+        <span>Senha (mínimo 6 caracteres)</span>
+        <div class="atlas-login-senha">
+          <input id="atlasCadSenha" type="password" placeholder="Crie uma senha" autocomplete="new-password" required />
+          <button type="button" data-mostrar-senha="atlasCadSenha">Mostrar</button>
+        </div>
+      </label>
+
+      <label class="atlas-login-campo">
+        <span>Confirmar senha</span>
+        <input id="atlasCadConfirma" type="password" placeholder="Repita a senha" autocomplete="new-password" required />
+      </label>
+
+      <button class="atlas-login-submit" type="submit">Criar conta e acessar</button>
+    </form>
+  </div>
+</div>
 
   </main>
   <script>/**
@@ -4925,6 +5330,252 @@ GeoAtlas.Histograma.marcar = (raiz, valor) => {
     i.classList.toggle("is-marked", valor != null && valor >= Number(i.dataset.de) && valor < Number(i.dataset.ate));
   });
 };
+
+/* ---- componentes/login/login.js ---- */
+/* Componente GeoAtlas.Login: autenticacao imediata ao abrir qualquer pagina */
+GeoAtlas.Login = (() => {
+  "use strict";
+
+  const CHAVE_USUARIOS = "geopro_usuarios_v1";
+  const CHAVE_SESSAO = "geopro_sessao_v1";
+  let memoriaSessao = null;
+
+  function lerStorage(chave) {
+    try {
+      return localStorage.getItem(chave) || sessionStorage.getItem(chave);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function hashSenha(senha) {
+    const texto = "geopro_salt_v1:" + senha;
+    if (window.crypto && window.crypto.subtle) {
+      const bytes = new TextEncoder().encode(texto);
+      const buf = await window.crypto.subtle.digest("SHA-256", bytes);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+    let h = 2166136261;
+    for (let i = 0; i < texto.length; i++) {
+      h ^= texto.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16);
+  }
+
+  async function obterUsuarios() {
+    let lista = [];
+    try {
+      lista = JSON.parse(localStorage.getItem(CHAVE_USUARIOS) || "[]");
+    } catch (_) {
+      lista = [];
+    }
+    if (!Array.isArray(lista) || lista.length === 0) {
+      lista = [
+        {
+          nome: "Administrador GeoPro",
+          email: "admin@geopro.br",
+          organizacao: "GeoPro Territorial",
+          perfil: "Administrador",
+          senhaHash: await hashSenha("geopro123")
+        }
+      ];
+      try { localStorage.setItem(CHAVE_USUARIOS, JSON.stringify(lista)); } catch (_) { /* ignore */ }
+    }
+    return lista;
+  }
+
+  function lerSessao() {
+    if (memoriaSessao) return memoriaSessao;
+    const bruto = lerStorage(CHAVE_SESSAO);
+    if (!bruto) return null;
+    try {
+      return JSON.parse(bruto);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function gravarSessao(usuario, lembrar) {
+    const dados = {
+      nome: usuario.nome,
+      email: usuario.email,
+      organizacao: usuario.organizacao || "",
+      perfil: usuario.perfil || "Analista",
+      loginEm: new Date().toISOString()
+    };
+    memoriaSessao = dados;
+    const json = JSON.stringify(dados);
+    try {
+      if (lembrar) localStorage.setItem(CHAVE_SESSAO, json);
+      else sessionStorage.setItem(CHAVE_SESSAO, json);
+    } catch (_) { /* fallback em memoria */ }
+    return dados;
+  }
+
+  function limparSessao() {
+    memoriaSessao = null;
+    try {
+      localStorage.removeItem(CHAVE_SESSAO);
+      sessionStorage.removeItem(CHAVE_SESSAO);
+    } catch (_) { /* ignore */ }
+  }
+
+  function iniciar() {
+    const modal = document.getElementById("atlasLogin");
+    if (!modal) return;
+
+    const btnUsuario = document.getElementById("atlasUsuarioBtn");
+    const elAvatar = document.getElementById("atlasUsuarioAvatar");
+    const elNome = document.getElementById("atlasUsuarioNome");
+    const alerta = document.getElementById("atlasLoginAlerta");
+    const formEntrar = document.getElementById("atlasFormEntrar");
+    const formCadastrar = document.getElementById("atlasFormCadastrar");
+
+    function mostrarAlerta(msg, tipo = "is-erro") {
+      alerta.textContent = msg;
+      alerta.className = "atlas-login-alerta " + tipo;
+      alerta.hidden = false;
+    }
+
+    function atualizarCabecalho(usuario) {
+      if (!btnUsuario || !usuario) return;
+      const nome = String(usuario.nome || "Usuário").trim();
+      const partes = nome.split(/\s+/);
+      const iniciais = ((partes[0]?.[0] || "U") + (partes[1]?.[0] || "")).toUpperCase();
+      if (elAvatar) elAvatar.textContent = iniciais;
+      if (elNome) elNome.textContent = partes[0];
+      btnUsuario.title = `${nome} (${usuario.email || ""}) — Clique para sair`;
+    }
+
+    function liberarAcesso(usuario, imediato = false) {
+      atualizarCabecalho(usuario);
+      if (imediato) {
+        modal.hidden = true;
+        modal.classList.add("is-autenticado");
+      } else {
+        modal.classList.add("is-autenticado");
+        setTimeout(() => { modal.hidden = true; }, 240);
+      }
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
+    }
+
+    function exibirTelaLogin() {
+      alerta.hidden = true;
+      modal.hidden = false;
+      requestAnimationFrame(() => modal.classList.remove("is-autenticado"));
+    }
+
+    // Verifica sessao logo ao iniciar
+    const sessao = lerSessao();
+    if (sessao) {
+      liberarAcesso(sessao, true);
+    } else {
+      exibirTelaLogin();
+    }
+
+    // Alternar abas Entrar / Criar conta
+    modal.querySelectorAll("[data-login-aba]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const alvo = btn.dataset.loginAba;
+        modal.querySelectorAll("[data-login-aba]").forEach(b => {
+          const ativo = b === btn;
+          b.classList.toggle("is-ativo", ativo);
+          b.setAttribute("aria-selected", ativo ? "true" : "false");
+        });
+        formEntrar.hidden = alvo !== "entrar";
+        formCadastrar.hidden = alvo !== "cadastrar";
+        alerta.hidden = true;
+      });
+    });
+
+    // Mostrar/ocultar senha
+    modal.querySelectorAll("[data-mostrar-senha]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const campo = document.getElementById(btn.dataset.mostrarSenha);
+        if (!campo) return;
+        const oculto = campo.type === "password";
+        campo.type = oculto ? "text" : "password";
+        btn.textContent = oculto ? "Ocultar" : "Mostrar";
+      });
+    });
+
+    // Submit Login
+    formEntrar.addEventListener("submit", async e => {
+      e.preventDefault();
+      const email = document.getElementById("atlasLoginEmail").value.trim().toLowerCase();
+      const senha = document.getElementById("atlasLoginSenha").value;
+      const lembrar = document.getElementById("atlasLoginLembrar").checked;
+
+      if (!email || !senha) {
+        mostrarAlerta("Preencha e-mail e senha para entrar.");
+        return;
+      }
+
+      const usuarios = await obterUsuarios();
+      const hash = await hashSenha(senha);
+      const encontrado = usuarios.find(u => u.email === email && u.senhaHash === hash);
+      if (!encontrado) {
+        mostrarAlerta("E-mail ou senha incorretos.");
+        return;
+      }
+
+      const dados = gravarSessao(encontrado, lembrar);
+      liberarAcesso(dados);
+    });
+
+    // Acesso rapido demo
+    document.getElementById("atlasLoginDemo")?.addEventListener("click", async () => {
+      const usuarios = await obterUsuarios();
+      const dados = gravarSessao(usuarios[0], true);
+      liberarAcesso(dados);
+    });
+
+    // Submit Cadastro
+    formCadastrar.addEventListener("submit", async e => {
+      e.preventDefault();
+      const nome = document.getElementById("atlasCadNome").value.trim();
+      const email = document.getElementById("atlasCadEmail").value.trim().toLowerCase();
+      const org = document.getElementById("atlasCadOrg").value.trim();
+      const senha = document.getElementById("atlasCadSenha").value;
+      const confirma = document.getElementById("atlasCadConfirma").value;
+
+      if (nome.length < 2) return mostrarAlerta("Informe seu nome (mínimo 2 caracteres).");
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return mostrarAlerta("Informe um e-mail válido.");
+      if (senha.length < 6) return mostrarAlerta("A senha deve ter pelo menos 6 caracteres.");
+      if (senha !== confirma) return mostrarAlerta("A confirmação de senha não confere.");
+
+      const usuarios = await obterUsuarios();
+      if (usuarios.some(u => u.email === email)) {
+        return mostrarAlerta("Já existe uma conta cadastrada com este e-mail.");
+      }
+
+      const novo = {
+        nome,
+        email,
+        organizacao: org,
+        perfil: "Analista",
+        senhaHash: await hashSenha(senha)
+      };
+      usuarios.push(novo);
+      try { localStorage.setItem(CHAVE_USUARIOS, JSON.stringify(usuarios)); } catch (_) { /* ignore */ }
+      const dados = gravarSessao(novo, true);
+      liberarAcesso(dados);
+    });
+
+    // Botao Sair no cabecalho
+    btnUsuario?.addEventListener("click", () => {
+      limparSessao();
+      if (window.self !== window.top) {
+        try { window.top.location.replace("../../login.html"); return; } catch (_) { /* ignore */ }
+      }
+      exibirTelaLogin();
+    });
+  }
+
+  iniciar();
+  return { iniciar, lerSessao, limparSessao };
+})();
 
 /* ---- paginas/relevo/cena.js ---- */
 /*
