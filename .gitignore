@@ -7,5 +7,5 @@ dados/**/*.tif
 dados/**/*.tiff
 dados/**/*.xlsx
 dados/**/*.zip
+dados/**/*.parcial
 dados/**/cnes_goias.csv
-

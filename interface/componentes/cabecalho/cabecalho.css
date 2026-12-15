@@ -1,0 +1,60 @@
+/* Barra superior flutuante: navegacao entre paginas, trilha, abas e acoes. */
+.atlas-header {
+  position: absolute;
+  left: var(--edge-gap);
+  right: var(--edge-gap);
+  top: 14px;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.atlas-header > * { pointer-events: auto; }
+
+.atlas-header-left,
+.atlas-header-center,
+.atlas-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.atlas-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-medium);
+  background: var(--surface-glass);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  font: 500 12px/1 var(--font-ui);
+  color: var(--text-primary);
+  white-space: nowrap;
+  transition: background-color 0.12s var(--curve-std), border-color 0.12s var(--curve-std);
+}
+
+.atlas-btn:hover { background: var(--surface-elevated); border-color: var(--border-strong); }
+.atlas-btn:focus-visible { outline: 2px solid var(--accent-highlight); outline-offset: 2px; }
+.atlas-btn.is-icon { width: 36px; padding: 0; }
+.atlas-btn.is-open { background: var(--surface-hover); border-color: var(--text-muted); }
+.atlas-btn.is-block { width: 100%; }
+
+@media (max-width: 1240px) {
+  .atlas-header-center { display: none; }
+}
+
+@media (max-width: 900px) {
+  .atlas-btn .atlas-btn-label, .atlas-btn kbd { display: none; }
+  .atlas-btn.is-search { width: 36px; padding: 0; }
+}

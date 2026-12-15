@@ -1,0 +1,4 @@
+/* Cena 3D ocupa o palco inteiro; o painel lateral flutua por cima. */
+#cena .modebar-container { display: none; }
+#cena .main-svg { background: transparent !important; }
+.atlas-directory-row.is-static { cursor: default; }

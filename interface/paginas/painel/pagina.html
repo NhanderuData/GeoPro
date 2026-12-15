@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Painel territorial · Nerópolis (GO) — GeoPro</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <!--@estilos-->
+</head>
+<body>
+  <main class="atlas-app">
+    <header class="atlas-header">
+      <div class="atlas-header-left">
+        <!--@componente cabecalho/navegacao-->
+        <!--@componente trilha-->
+      </div>
+      <div class="atlas-header-center">
+        <div class="atlas-mode-tabs" id="modosTematicos" role="tablist" aria-label="Visualização temática">
+          <button role="tab" data-valor="populacao" aria-selected="true">População</button>
+          <button role="tab" data-valor="densidade">Densidade</button>
+          <button role="tab" data-valor="domicilios">Domicílios</button>
+          <button role="tab" data-valor="situacao">Urbano / Rural</button>
+          <button role="tab" data-valor="cob_saude" title="Parcela de cada setor a até 1,5 km de uma unidade de saúde">Cob. saúde</button>
+          <button role="tab" data-valor="cob_educacao" title="Parcela de cada setor a até 1,5 km de uma escola">Cob. educação</button>
+        </div>
+      </div>
+      <div class="atlas-header-right">
+        <!--@componente busca/botao-->
+        <!--@componente camadas/botao-->
+        <!--@componente cabecalho/acoes-->
+      </div>
+    </header>
+
+    <!--@componente camadas-->
+
+    <aside class="atlas-sidebar">
+      <!--@componente inspetor-->
+      <!--@componente diretorio-->
+    </aside>
+
+    <div class="atlas-stage" id="mapa"></div>
+
+    <!--@componente legenda-->
+    <!--@componente zoom-->
+    <!--@componente barra-status-->
+    <!--@componente dica-->
+    <!--@componente busca-->
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!--@scripts-->
+</body>
+</html>

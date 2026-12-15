@@ -1,0 +1,6 @@
+{
+  "modelo": "pagina.html",
+  "componentes": ["cabecalho", "abas", "trilha", "cartao", "inspetor", "diretorio", "camadas", "legenda", "zoom", "barra-status", "dica", "busca"],
+  "estilos": ["painel.css"],
+  "scripts": ["tematica.js", "mapa.js", "app.js"]
+}

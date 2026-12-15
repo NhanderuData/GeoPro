@@ -1,0 +1,29 @@
+/* Legenda dinamica (rampa + chaves). */
+.atlas-legend {
+  position: absolute;
+  right: 64px;
+  bottom: 48px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-glass);
+  border: 1px solid var(--border-medium);
+  backdrop-filter: blur(10px);
+  font: 500 11.5px/1 var(--font-ui);
+  color: var(--text-secondary);
+  max-width: min(460px, calc(100vw - 120px));
+}
+
+.atlas-legend[hidden] { display: none; }
+.atlas-legend-row { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.atlas-legend-title { color: var(--text-primary); font-weight: 600; }
+.atlas-ramp-swatches { display: inline-flex; align-items: center; gap: 3px; }
+.atlas-ramp-swatches i { width: 18px; height: 8px; border-radius: 2px; display: inline-block; }
+.atlas-legend-key { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); }
+
+@media (max-width: 640px) {
+  .atlas-legend { display: none; }
+}

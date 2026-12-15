@@ -1,0 +1,30 @@
+/* Doca de zoom (aproximar, afastar, restaurar enquadramento). */
+.atlas-zoom-dock {
+  position: absolute;
+  right: var(--edge-gap);
+  bottom: 48px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-glass);
+  border: 1px solid var(--border-medium);
+  backdrop-filter: blur(10px);
+}
+
+.atlas-zoom-dock button {
+  all: unset;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  transition: background-color 0.12s var(--curve-std), color 0.12s var(--curve-std);
+}
+
+.atlas-zoom-dock button:hover { background: var(--surface-hover); color: var(--text-primary); }
+.atlas-zoom-dock button:focus-visible { outline: 2px solid var(--accent-highlight); }

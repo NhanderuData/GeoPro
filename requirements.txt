@@ -1,5 +1,3 @@
-fiona>=1.10
-folium>=0.20
 geobr==0.2.2
 geopandas>=1.0,<1.2
 imagecodecs>=2025.3
@@ -10,4 +8,3 @@ requests>=2.25
 scipy>=1.15
 shapely>=2.1
 tifffile>=2025.3
-

@@ -1,0 +1,59 @@
+/*
+ * Tokens do design system GeoPro (adaptado do GeoAtlas / Mapa-Mundi).
+ * Tema escuro por padrao; :root[data-palette="light"] ativa o claro.
+ */
+:root {
+  color-scheme: dark;
+  --surface-bg: #0f0e0d;
+  --surface-card: #151412;
+  --surface-elevated: #1b1a17;
+  --surface-hover: #24221e;
+  --surface-glass: rgba(21, 20, 18, 0.92);
+  --border-subtle: rgba(250, 250, 249, 0.08);
+  --border-medium: rgba(250, 250, 249, 0.16);
+  --border-strong: rgba(250, 250, 249, 0.28);
+  --text-primary: #fafaf9;
+  --text-secondary: #d6d4cf;
+  --text-muted: #a6a39c;
+  --text-dim: #7d7a74;
+  --accent-highlight: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --warning: #fb923c;
+  --danger: #f87171;
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.28);
+  --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.42);
+  --app-gradient: radial-gradient(110% 90% at 56% 50%, #151411, #0f0e0d 60%, #0b0a09);
+  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  --curve-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --curve-std: cubic-bezier(0.4, 0, 0.2, 1);
+  --edge-gap: 20px;
+  --sidebar-w: 340px;
+}
+
+:root[data-palette="light"] {
+  color-scheme: light;
+  --surface-bg: #f1f0ee;
+  --surface-card: #f8f6f5;
+  --surface-elevated: #eeeceb;
+  --surface-hover: #e4e2e0;
+  --surface-glass: rgba(248, 246, 245, 0.92);
+  --border-subtle: rgba(17, 16, 16, 0.08);
+  --border-medium: rgba(17, 16, 16, 0.16);
+  --border-strong: rgba(17, 16, 16, 0.26);
+  --text-primary: #111010;
+  --text-secondary: #302e2d;
+  --text-muted: #575452;
+  --text-dim: #787470;
+  --accent-highlight: #0284c7;
+  --accent-soft: rgba(2, 132, 199, 0.14);
+  --warning: #c2410c;
+  --danger: #dc2626;
+  --shadow-card: 0 12px 32px rgba(40, 32, 24, 0.12);
+  --shadow-pop: 0 16px 40px rgba(40, 32, 24, 0.18);
+  --app-gradient: radial-gradient(110% 90% at 56% 50%, #f6f5f3, #f1f0ee 60%, #e9e7e4);
+}
+
+@media (max-width: 900px) {
+  :root { --sidebar-w: 290px; }
+}

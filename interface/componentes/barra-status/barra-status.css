@@ -1,0 +1,56 @@
+/* Barra de status: leitura geodesica, escala grafica e fontes. */
+.atlas-statusbar {
+  position: absolute;
+  left: var(--edge-gap);
+  right: var(--edge-gap);
+  bottom: 12px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  z-index: 900;
+  pointer-events: none;
+  font: 500 11px/1 var(--font-ui);
+  color: var(--text-muted);
+}
+
+.atlas-statusbar > * { pointer-events: auto; }
+
+.atlas-geodesic-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface-glass);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.atlas-divider { color: var(--text-dim); }
+.atlas-divider[hidden], .atlas-scale-indicator[hidden] { display: none; }
+.atlas-scale-indicator { display: inline-flex; align-items: center; gap: 8px; }
+
+.atlas-scale-ruler {
+  height: 5px;
+  border: 1.5px solid var(--text-muted);
+  border-top: none;
+  min-width: 24px;
+  transition: width 0.12s var(--curve-std);
+}
+
+.atlas-projection-tag {
+  color: var(--text-dim);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 900px) {
+  .atlas-projection-tag { display: none; }
+}

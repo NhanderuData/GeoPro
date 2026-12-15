@@ -1,0 +1,51 @@
+/* Painel lateral e cartoes em vidro. */
+.atlas-sidebar {
+  position: absolute;
+  left: var(--edge-gap);
+  top: 64px;
+  bottom: 48px;
+  width: var(--sidebar-w);
+  max-width: calc(100vw - 40px);
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.atlas-card {
+  pointer-events: auto;
+  background: var(--surface-glass);
+  border: 1px solid var(--border-medium);
+  backdrop-filter: blur(12px);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  box-shadow: var(--shadow-card);
+}
+
+.atlas-card.is-flexible { flex: 1 1 0; overflow: hidden; }
+.atlas-card.is-scroll { overflow-y: auto; }
+
+.atlas-card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: 600 12.5px/1.2 var(--font-ui);
+  color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+  .atlas-sidebar {
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: 44px;
+    width: auto;
+    max-height: 42vh;
+  }
+}

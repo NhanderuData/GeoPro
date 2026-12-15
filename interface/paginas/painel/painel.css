@@ -1,0 +1,29 @@
+/* Ajustes do Leaflet ao design system. */
+.leaflet-container { background: transparent; font: inherit; outline: none; }
+.leaflet-interactive:focus { outline: none; }
+
+/* Marcador da Prefeitura. */
+.geopro-pin {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font: 700 10.5px/1 var(--font-ui);
+  box-shadow: 0 0 0 3px var(--surface-bg), 0 0 0 4.5px var(--danger), 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+.geopro-pin-label {
+  position: absolute;
+  left: 34px;
+  top: 3px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--surface-glass);
+  border: 1px solid var(--border-medium);
+  color: var(--text-primary);
+  font: 600 11px/1.2 var(--font-ui);
+  white-space: nowrap;
+}

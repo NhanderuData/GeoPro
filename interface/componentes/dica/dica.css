@@ -1,0 +1,43 @@
+/* Dica flutuante (tooltip) que acompanha o cursor. */
+.atlas-tooltip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1500;
+  min-width: 215px;
+  max-width: 290px;
+  pointer-events: none;
+  background: var(--surface-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.1s var(--curve-std), transform 0.1s var(--curve-std);
+}
+
+.atlas-tooltip.is-visible { opacity: 1; transform: translateY(0); }
+
+.atlas-tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.atlas-tooltip-title { font: 600 13px/1.25 var(--font-ui); color: var(--text-primary); }
+
+.atlas-tooltip-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+  font: 400 11.5px/1.3 var(--font-ui);
+  color: var(--text-muted);
+}
+
+.atlas-tooltip-line { display: flex; justify-content: space-between; gap: 12px; }
+.atlas-tooltip-line b { font-weight: 500; color: var(--text-secondary); text-align: right; }

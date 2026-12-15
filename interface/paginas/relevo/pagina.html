@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Relevo 3D · Nerópolis (GO) — GeoPro</title>
+  <!--@estilos-->
+</head>
+<body>
+  <main class="atlas-app">
+    <header class="atlas-header">
+      <div class="atlas-header-left">
+        <!--@componente cabecalho/navegacao-->
+      </div>
+      <div class="atlas-header-center">
+        <div class="atlas-mode-tabs" id="vistas" role="tablist" aria-label="Ponto de vista">
+          <button role="tab" data-valor="perspectiva" aria-selected="true">Perspectiva</button>
+          <button role="tab" data-valor="planta">Planta</button>
+          <button role="tab" data-valor="sul">Visto do sul</button>
+          <button role="tab" data-valor="leste">Visto do leste</button>
+        </div>
+      </div>
+      <div class="atlas-header-right">
+        <!--@componente camadas/botao-->
+        <!--@componente cabecalho/acoes-->
+      </div>
+    </header>
+
+    <!--@componente camadas-->
+
+    <aside class="atlas-sidebar">
+      <!--@componente inspetor-->
+      <section class="atlas-card is-flexible is-scroll">
+        <div class="atlas-card-title"><span>Exagero vertical</span><span class="atlas-directory-meta" id="exageroRotulo"></span></div>
+        <div class="atlas-mode-tabs is-compact is-stretch" id="exagero" role="tablist" aria-label="Exagero vertical"></div>
+        <div class="atlas-card-title"><span>Distribuição altimétrica</span><span class="atlas-directory-meta" id="histogramaRotulo"></span></div>
+        <div id="histograma"></div>
+        <div class="atlas-card-title"><span>Pontos notáveis</span></div>
+        <div class="atlas-directory-list is-compact" id="notaveis"></div>
+      </section>
+    </aside>
+
+    <div class="atlas-stage" id="cena"></div>
+
+    <!--@componente legenda-->
+    <!--@componente zoom-->
+    <!--@componente barra-status-->
+    <!--@componente dica-->
+  </main>
+  <!--@scripts-->
+</body>
+</html>

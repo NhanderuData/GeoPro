@@ -1,0 +1,102 @@
+/* Reset, tipografia e estrutura da aplicacao (palco + camadas flutuantes). */
+* {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-medium) transparent;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: var(--surface-bg);
+  color: var(--text-primary);
+  font: 400 13px/1.45 var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input { font: inherit; color: inherit; }
+h1, h2, h3, p { margin: 0; }
+.is-tabular { font-variant-numeric: tabular-nums !important; }
+
+.atlas-app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--app-gradient);
+}
+
+/* Degrade no topo para a barra superior flutuar sobre o mapa. */
+.atlas-app::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 92px;
+  background: linear-gradient(var(--surface-bg) 22%, transparent);
+  opacity: 0.72;
+  pointer-events: none;
+  z-index: 500;
+}
+
+.atlas-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* Amostras de cor usadas em listas, legendas e menus. */
+.atlas-swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+  box-shadow: inset 0 0 0 1px var(--border-medium);
+}
+
+.atlas-swatch.is-round { border-radius: 999px; }
+.atlas-swatch.is-line { height: 3px; border-radius: 2px; box-shadow: none; }
+
+.atlas-uf-pill {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--surface-hover);
+  border: 1px solid var(--border-medium);
+  color: var(--text-primary);
+  font: 600 11px/1 var(--font-ui);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.atlas-note {
+  font: 400 11px/1.4 var(--font-ui);
+  color: var(--text-muted);
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.atlas-note.is-warning { color: var(--warning); }
+
+.atlas-empty {
+  padding: 18px 8px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+kbd {
+  font: 500 10px/1 var(--font-ui);
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+}

@@ -1,0 +1,37 @@
+/* Trilha hierarquica (Estado > Municipio > Setor > Equipamento). */
+.atlas-breadcrumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface-glass);
+  border: 1px solid var(--border-medium);
+  backdrop-filter: blur(10px);
+  font: 500 12px/1 var(--font-ui);
+  color: var(--text-muted);
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.atlas-breadcrumbs button {
+  all: unset;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.12s var(--curve-std), color 0.12s var(--curve-std);
+}
+
+.atlas-breadcrumbs button:hover { background: var(--surface-hover); color: var(--text-primary); }
+.atlas-breadcrumbs button.is-current { color: var(--text-primary); font-weight: 600; cursor: default; }
+.atlas-breadcrumbs button.is-current:hover { background: transparent; }
+.atlas-crumb-sep { color: var(--text-dim); padding: 0 2px; }
+
+@media (max-width: 640px) {
+  .atlas-breadcrumbs { display: none; }
+}
