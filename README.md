@@ -16,7 +16,7 @@ O projeto inclui um portal web unificado ([`index.html`](index.html)) com os map
 ## Principais Recursos
 
 ### 1. Painel Territorial 2D Interativo (Folium)
-- **Mapas base selecionáveis:** Mapa Claro (CartoDB Positron), Ruas (OpenStreetMap), Satélite (Esri World Imagery) e Fundo Neutro.
+- **Mapas base selecionáveis (sem API key):** Mapa Claro Topográfico (Esri), Cinza Minimalista (Esri), Ruas (OpenStreetMap), Satélite (Esri World Imagery) e Fundo Neutro.
 - **Demografia por setor censitário (IBGE Censo 2022):** população, domicílios, densidade (`hab/km²`) e situação (urbano/rural).
 - **Cobertura de Saúde e Educação:** distância métrica (projeção SIRGAS 2000 UTM automática) de cada setor até a unidade mais próxima, destacando setores dentro e fora do raio configurado.
 - **Declividade do terreno (EMBRAPA):** camada raster gerada a partir do DEM Copernicus 30 m sobreposta ao mapa 2D.

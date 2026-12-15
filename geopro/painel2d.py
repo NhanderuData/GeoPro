@@ -101,12 +101,18 @@ def construir_mapa_territorial_2d(
         prefer_canvas=True,
     )
 
-    # Mapas base selecionaveis (Claro, Ruas, Satelite e Fundo Neutro)
+    # Mapas base 100% gratuitos e sem chave de API (Claro, Cinza, Ruas, Satelite e Fundo Neutro)
     folium.TileLayer(
-        tiles="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-        attr="&copy; OpenStreetMap contributors &copy; CARTO",
-        name="Mapa Claro (CARTO Positron)",
+        tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+        attr="Tiles &copy; Esri &mdash; Esri, HERE, Garmin, OpenStreetMap contributors",
+        name="Mapa Claro Topografico (Esri)",
         show=True,
+    ).add_to(mapa)
+    folium.TileLayer(
+        tiles="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+        attr="Tiles &copy; Esri &mdash; Esri, HERE, Garmin",
+        name="Mapa Cinza Minimalista (Esri)",
+        show=False,
     ).add_to(mapa)
     folium.TileLayer(
         tiles="OpenStreetMap",

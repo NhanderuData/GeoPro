@@ -1,7 +1,7 @@
 # Relatorio Territorial — Nerópolis (GO)
 
 - **Codigo IBGE:** `5214507`
-- **Gerado por:** GeoPro em 14/12/2026 21:55
+- **Gerado por:** GeoPro em 14/12/2026 21:58
 - **Parametros:** Raio Saude = 1.5 km | Raio Educacao = 1.5 km | Faixa Hidrica = 100 m
 
 ## 1. Demografia (IBGE Censo 2022)
