@@ -1,0 +1,291 @@
+{
+  "municipio": {
+    "nome": "Nerópolis",
+    "uf": "GO",
+    "codigo_ibge": 5214507,
+    "slug": "neropolis"
+  },
+  "parametros": {
+    "raio_saude_km": 1.5,
+    "raio_educacao_km": 1.5,
+    "faixa_hidrica_m": 100.0,
+    "exagero_vertical": 0.1,
+    "suavizacao_sigma": 2.0
+  },
+  "demografia": {
+    "populacao_total": 31932,
+    "domicilios_total": 12716,
+    "setores_total": 42,
+    "area_total_km2": 204.71,
+    "densidade_media_hab_km2": 156.0,
+    "distribuicao_situacao": [
+      {
+        "situacao": "Urbana",
+        "populacao": 30954,
+        "domicilios": 11972,
+        "percentual_pop": 96.9
+      },
+      {
+        "situacao": "Rural",
+        "populacao": 978,
+        "domicilios": 744,
+        "percentual_pop": 3.1
+      }
+    ]
+  },
+  "infraestrutura": {
+    "unidades_saude": 55,
+    "fonte_saude": "CNES/SES-GO",
+    "pontos_educacao": 5,
+    "equipamentos_publicos": 3,
+    "trechos_hidrograficos": 76,
+    "trechos_viarios": 89,
+    "nascentes": 0,
+    "parques_areas_protegidas": 6
+  },
+  "cobertura": {
+    "populacao_coberta_saude": 31166,
+    "pct_populacao_coberta_saude": 97.6,
+    "distancia_media_saude_km": 0.75,
+    "populacao_coberta_educacao": 19211,
+    "pct_populacao_coberta_educacao": 60.2,
+    "distancia_media_educacao_km": 1.64
+  },
+  "relevo": {
+    "altitude_min_m": 747.6,
+    "altitude_max_m": 1004.7,
+    "altitude_media_m": 856.0,
+    "altitude_mediana_m": 855.4,
+    "amplitude_altimetrica_m": 257.1,
+    "declividade_media_pct": 5.89,
+    "declividade_p95_pct": 11.07,
+    "declividade_max_pct": 25.75,
+    "pct_area_forte_ondulado_ou_mais": 0.25,
+    "classes_declividade": [
+      {
+        "classe": "Plano (0–3%)",
+        "percentual": 15.16,
+        "cor": "#16a34a"
+      },
+      {
+        "classe": "Suave ondulado (3–8%)",
+        "percentual": 65.29,
+        "cor": "#84cc16"
+      },
+      {
+        "classe": "Ondulado (8–20%)",
+        "percentual": 19.29,
+        "cor": "#eab308"
+      },
+      {
+        "classe": "Forte ondulado (20–45%)",
+        "percentual": 0.25,
+        "cor": "#f97316"
+      },
+      {
+        "classe": "Montanhoso (>45%)",
+        "percentual": 0.0,
+        "cor": "#dc2626"
+      }
+    ]
+  },
+  "faixa_hidrica": {
+    "largura_m": 100.0,
+    "area_faixa_km2": 26.23,
+    "setores_intersectados": 24
+  },
+  "top_setores_populosos": [
+    {
+      "setor": "521450705000009",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 1340,
+      "domicilios": 486,
+      "densidade": 7366.7,
+      "dist_saude_km": 0.43,
+      "dist_educacao_km": 1.2
+    },
+    {
+      "setor": "521450705000034",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 1265,
+      "domicilios": 433,
+      "densidade": 7666.7,
+      "dist_saude_km": 0.74,
+      "dist_educacao_km": 2.21
+    },
+    {
+      "setor": "521450705000014",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 1164,
+      "domicilios": 452,
+      "densidade": 4412.4,
+      "dist_saude_km": 0.09,
+      "dist_educacao_km": 0.44
+    },
+    {
+      "setor": "521450705000007",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 1157,
+      "domicilios": 431,
+      "densidade": 2611.7,
+      "dist_saude_km": 0.78,
+      "dist_educacao_km": 1.13
+    },
+    {
+      "setor": "521450705000038",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 1135,
+      "domicilios": 439,
+      "densidade": 4294.4,
+      "dist_saude_km": 0.63,
+      "dist_educacao_km": 2.83
+    },
+    {
+      "setor": "521450705000011",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 1100,
+      "domicilios": 423,
+      "densidade": 7284.8,
+      "dist_saude_km": 0.41,
+      "dist_educacao_km": 0.72
+    },
+    {
+      "setor": "521450705000008",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 1070,
+      "domicilios": 411,
+      "densidade": 1806.2,
+      "dist_saude_km": 0.89,
+      "dist_educacao_km": 1.64
+    },
+    {
+      "setor": "521450705000030",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 1046,
+      "domicilios": 450,
+      "densidade": 1717.0,
+      "dist_saude_km": 0.3,
+      "dist_educacao_km": 0.89
+    },
+    {
+      "setor": "521450705000029",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 1043,
+      "domicilios": 406,
+      "densidade": 5246.5,
+      "dist_saude_km": 0.11,
+      "dist_educacao_km": 1.04
+    },
+    {
+      "setor": "521450705000004",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 1021,
+      "domicilios": 425,
+      "densidade": 3942.1,
+      "dist_saude_km": 0.17,
+      "dist_educacao_km": 0.38
+    }
+  ],
+  "setores_prioritarios": [
+    {
+      "setor": "521450705000023",
+      "bairro": "Sem bairro definido",
+      "situacao": "Rural",
+      "populacao": 220,
+      "dist_saude_km": 8.51,
+      "dist_educacao_km": 11.19,
+      "indice_prioridade": 2167.0
+    },
+    {
+      "setor": "521450705000038",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 1135,
+      "dist_saude_km": 0.63,
+      "dist_educacao_km": 2.83,
+      "indice_prioridade": 1963.6
+    },
+    {
+      "setor": "521450705000034",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 1265,
+      "dist_saude_km": 0.74,
+      "dist_educacao_km": 2.21,
+      "indice_prioridade": 1865.9
+    },
+    {
+      "setor": "521450705000043",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 984,
+      "dist_saude_km": 0.48,
+      "dist_educacao_km": 2.38,
+      "indice_prioridade": 1407.1
+    },
+    {
+      "setor": "521450705000008",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 1070,
+      "dist_saude_km": 0.89,
+      "dist_educacao_km": 1.64,
+      "indice_prioridade": 1353.6
+    },
+    {
+      "setor": "521450705000040",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 847,
+      "dist_saude_km": 0.27,
+      "dist_educacao_km": 2.9,
+      "indice_prioridade": 1342.5
+    },
+    {
+      "setor": "521450705000037",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 960,
+      "dist_saude_km": 0.32,
+      "dist_educacao_km": 2.36,
+      "indice_prioridade": 1286.4
+    },
+    {
+      "setor": "521450705000041",
+      "bairro": "Sem bairro definido",
+      "situacao": "Rural",
+      "populacao": 314,
+      "dist_saude_km": 3.69,
+      "dist_educacao_km": 3.87,
+      "indice_prioridade": 1186.9
+    },
+    {
+      "setor": "521450705000047",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 700,
+      "dist_saude_km": 0.05,
+      "dist_educacao_km": 3.27,
+      "indice_prioridade": 1162.0
+    },
+    {
+      "setor": "521450705000007",
+      "bairro": "Sem bairro definido",
+      "situacao": "Urbana",
+      "populacao": 1157,
+      "dist_saude_km": 0.78,
+      "dist_educacao_km": 1.13,
+      "indice_prioridade": 1104.9
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Relatorio Territorial — Nerópolis (GO) | GeoPro</title>
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; color:#0f172a; max-width:960px; margin:28px auto; padding:0 20px; line-height:1.5; }
+    .top { display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0f766e; padding-bottom:12px; margin-bottom:20px; }
+    .btn { background:#0f766e; color:#fff; border:0; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
+    .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:20px; }
+    .kpi { border:1px solid #e2e8f0; border-radius:10px; padding:12px; background:#f8fafc; }
+    .kpi b { display:block; font-size:20px; color:#0f766e; }
+    .kpi span { font-size:12px; color:#64748b; }
+    h2 { font-size:17px; margin-top:24px; color:#0f172a; border-left:4px solid #0f766e; padding-left:10px; }
+    table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
+    th, td { padding:8px 10px; border-bottom:1px solid #e2e8f0; text-align:left; }
+    th { background:#f1f5f9; }
+    .n { text-align:right; }
+    .dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; }
+    .nota { margin-top:24px; padding:12px; background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; font-size:12px; color:#9a3412; }
+    @media print { .btn { display:none; } body { margin:0; } }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <h1 style="margin:0;font-size:24px">GeoPro — Relatorio Territorial: Nerópolis (GO)</h1>
+      <div style="font-size:12px;color:#64748b">Codigo IBGE: 5214507 · Gerado em 14/12/2026 21:58</div>
+    </div>
+    <button class="btn" onclick="window.print()">Imprimir / Salvar PDF</button>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><b>31.932</b><span>Habitantes (Censo 2022)</span></div>
+    <div class="kpi"><b>97.6%</b><span>Cobertura Saude (&le; 1.5 km)</span></div>
+    <div class="kpi"><b>60.2%</b><span>Cobertura Educacao (&le; 1.5 km)</span></div>
+    <div class="kpi"><b>5.89%</b><span>Declividade media (748–1005 m)</span></div>
+  </div>
+
+  <h2>1. Demografia (Urbano vs. Rural)</h2>
+  <table>
+    <thead><tr><th>Situacao</th><th class="n">Populacao</th><th class="n">%</th><th class="n">Domicilios</th></tr></thead>
+    <tbody><tr><td>Urbana</td><td class='n'>30.954</td><td class='n'>96.9%</td><td class='n'>11.972</td></tr><tr><td>Rural</td><td class='n'>978</td><td class='n'>3.1%</td><td class='n'>744</td></tr></tbody>
+  </table>
+
+  <h2>2. Relevo e Classes de Declividade (EMBRAPA)</h2>
+  <p style="font-size:13px;color:#475569">Altitude de 747.6 m a 1004.7 m (amplitude 257.1 m). Faixa de atencao hidrica (100 m): 26.23 km² abrangendo 24 setores.</p>
+  <table>
+    <thead><tr><th>Classe de Declividade</th><th class="n">% da Area Municipal</th></tr></thead>
+    <tbody><tr><td><span class='dot' style='background:#16a34a'></span>Plano (0–3%)</td><td class='n'>15.16%</td></tr><tr><td><span class='dot' style='background:#84cc16'></span>Suave ondulado (3–8%)</td><td class='n'>65.29%</td></tr><tr><td><span class='dot' style='background:#eab308'></span>Ondulado (8–20%)</td><td class='n'>19.29%</td></tr><tr><td><span class='dot' style='background:#f97316'></span>Forte ondulado (20–45%)</td><td class='n'>0.25%</td></tr><tr><td><span class='dot' style='background:#dc2626'></span>Montanhoso (&gt;45%)</td><td class='n'>0.0%</td></tr></tbody>
+  </table>
+
+  <h2>3. Setores Prioritarios para Atendimento</h2>
+  <table>
+    <thead><tr><th>Setor</th><th>Bairro</th><th>Situacao</th><th class="n">Populacao</th><th class="n">Dist. Saude</th><th class="n">Dist. Educacao</th></tr></thead>
+    <tbody><tr><td><code>521450705000023</code></td><td>Sem bairro definido</td><td>Rural</td><td class='n'>220</td><td class='n'>8.51 km</td><td class='n'>11.19 km</td></tr><tr><td><code>521450705000038</code></td><td>Sem bairro definido</td><td>Urbana</td><td class='n'>1.135</td><td class='n'>0.63 km</td><td class='n'>2.83 km</td></tr><tr><td><code>521450705000034</code></td><td>Sem bairro definido</td><td>Urbana</td><td class='n'>1.265</td><td class='n'>0.74 km</td><td class='n'>2.21 km</td></tr><tr><td><code>521450705000043</code></td><td>Sem bairro definido</td><td>Urbana</td><td class='n'>984</td><td class='n'>0.48 km</td><td class='n'>2.38 km</td></tr><tr><td><code>521450705000008</code></td><td>Sem bairro definido</td><td>Urbana</td><td class='n'>1.070</td><td class='n'>0.89 km</td><td class='n'>1.64 km</td></tr><tr><td><code>521450705000040</code></td><td>Sem bairro definido</td><td>Urbana</td><td class='n'>847</td><td class='n'>0.27 km</td><td class='n'>2.90 km</td></tr><tr><td><code>521450705000037</code></td><td>Sem bairro definido</td><td>Urbana</td><td class='n'>960</td><td class='n'>0.32 km</td><td class='n'>2.36 km</td></tr><tr><td><code>521450705000041</code></td><td>Sem bairro definido</td><td>Rural</td><td class='n'>314</td><td class='n'>3.69 km</td><td class='n'>3.87 km</td></tr><tr><td><code>521450705000047</code></td><td>Sem bairro definido</td><td>Urbana</td><td class='n'>700</td><td class='n'>0.05 km</td><td class='n'>3.27 km</td></tr><tr><td><code>521450705000007</code></td><td>Sem bairro definido</td><td>Urbana</td><td class='n'>1.157</td><td class='n'>0.78 km</td><td class='n'>1.13 km</td></tr></tbody>
+  </table>
+
+  <div class="nota">
+    <b>Nota metodologica:</b> Fontes oficiais IBGE Censo 2022, CNES/SES-GO, OpenStreetMap e Copernicus GLO-30. A faixa de atencao hidrica e apenas uma triagem indicativa e nao substitui mapeamentos oficiais de risco.
+  </div>
+</body>
+</html>

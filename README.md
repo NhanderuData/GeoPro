@@ -34,6 +34,35 @@ Atalhos: `Ctrl+K` busca · `+`/`-` zoom · `0` restaura o enquadramento ·
 
 ## Gerar novamente
 
+### 1. Painel Territorial 2D Interativo (Folium)
+- **Mapas base selecionáveis (sem API key):** Mapa Claro Topográfico (Esri), Cinza Minimalista (Esri), Ruas (OpenStreetMap), Satélite (Esri World Imagery) e Fundo Neutro.
+- **Demografia por setor censitário (IBGE Censo 2022):** população, domicílios, densidade (`hab/km²`) e situação (urbano/rural).
+- **Cobertura de Saúde e Educação:** distância métrica (projeção SIRGAS 2000 UTM automática) de cada setor até a unidade mais próxima, destacando setores dentro e fora do raio configurado.
+- **Declividade do terreno (EMBRAPA):** camada raster gerada a partir do DEM Copernicus 30 m sobreposta ao mapa 2D.
+- **Infraestrutura e Meio Ambiente:** unidades de saúde (CNES/SES-GO em Goiás; OSM nos demais estados), escolas filtradas estritamente no limite municipal, equipamentos públicos, rios, vias e faixa indicativa de atenção hídrica configurável.
+
+### 2. Relevo & Declividade 3D Interativo (Plotly)
+- Download e mosaico automático de tiles **Copernicus GLO-30 (30 m)** para qualquer município do Brasil.
+- **Alternância em tempo real no 3D** entre **Altitude (m)** e **Declividade (%)**.
+- Limite municipal, cursos d'água (OSM) e sede/prefeitura projetados com interpolação bilinear exata sobre o terreno.
+
+### 3. Painel de Gráficos, Estatísticas & Relatório
+- Top 10 setores censitários mais populosos.
+- Distribuição **Urbano vs. Rural** (população e domicílios).
+- **Perfil de altitude (hipsometria)** e **classes de declividade EMBRAPA**.
+- **Cobertura populacional** de saúde e educação + ranking de **setores prioritários**.
+- Exportação de relatório imprimível/PDF (`.html`), Markdown (`.md`), indicadores (`.json`) e tabela de setores (`.csv`).
+
+### 4. Aplicativo Interativo Multi-Municípios (Streamlit)
+- Escolha **qualquer UF e município do Brasil** direto na interface.
+- Ajuste ao vivo o **raio de cobertura de saúde/educação**, **faixa hídrica**, **exagero vertical 3D** e **suavização do DEM**.
+- Baixe os mapas HTML, CSV enriquecido e relatório executivo em 1 clique.
+
+---
+
+## Como Executar
+
+### 1. Instalar dependências
 ```powershell
 python -m pip install -r requirements.txt
 python -m geopro            # painel + relevo
