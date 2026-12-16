@@ -3,12 +3,11 @@
 use crate::config::{LIMIAR_ATENDIDO, LIMIAR_INTERMEDIARIO};
 use crate::proj::{lon_lat_para_utm, utm_para_lon_lat, ZonaUtm};
 use geo::{
-    Area, BooleanOps, BoundingRect, Contains, Coord, EuclideanLength, LineString, MultiLineString,
+    Area, BoundingRect, Contains, Coord, EuclideanLength, LineString, MultiLineString,
     MultiPolygon, Point, Polygon, Simplify,
 };
 use rayon::prelude::*;
 use serde_json::{json, Value};
-use std::f64::consts::PI;
 
 pub fn arredondar(v: f64, casas: i32) -> f64 {
     if !v.is_finite() {
@@ -310,82 +309,182 @@ fn ponto_fronteira(mut dentro: Coord<f64>, mut fora: Coord<f64>, a_dentro: bool,
 }
 
 // ---------------------------------------------------------------------------
-// Buffers metricos em UTM (circulos de pontos e capsulas de segmentos)
+// Buffers metricos e Cobertura 100% livres de panics (Campo de Distancia em Grade UTM
+// + Rastreamento Topologico de Contornos Fechados, sem sweep-line BooleanOps!)
 // ---------------------------------------------------------------------------
 
-pub fn circulo_utm(cx: f64, cy: f64, raio_m: f64, lados: usize) -> Polygon<f64> {
-    let n = lados.max(12);
-    let mut pts = Vec::with_capacity(n + 1);
-    for i in 0..n {
-        let ang = 2.0 * PI * (i as f64) / (n as f64);
-        pts.push(Coord {
-            x: cx + raio_m * ang.cos(),
-            y: cy + raio_m * ang.sin(),
-        });
+#[inline]
+fn dist_ponto_segmento_sq(px: f64, py: f64, ax: f64, ay: f64, bx: f64, by: f64) -> f64 {
+    let vx = bx - ax;
+    let vy = by - ay;
+    let wx = px - ax;
+    let wy = py - ay;
+    let c1 = vx * wx + vy * wy;
+    if c1 <= 0.0 {
+        return wx * wx + wy * wy;
     }
-    pts.push(pts[0]);
-    Polygon::new(LineString(pts), vec![])
+    let c2 = vx * vx + vy * vy;
+    if c2 <= c1 {
+        let dx = px - bx;
+        let dy = py - by;
+        return dx * dx + dy * dy;
+    }
+    let t = c1 / c2;
+    let proj_x = ax + t * vx;
+    let proj_y = ay + t * vy;
+    let dx = px - proj_x;
+    let dy = py - proj_y;
+    dx * dx + dy * dy
 }
 
-fn capsula_segmento_utm(a: Coord<f64>, b: Coord<f64>, r: f64) -> Polygon<f64> {
-    let dx = b.x - a.x;
-    let dy = b.y - a.y;
-    let comp = dx.hypot(dy);
-    if comp < 1e-6 {
-        return circulo_utm(a.x, a.y, r, 12);
-    }
-    let ux = dx / comp;
-    let uy = dy / comp;
-    let nx = -uy;
-    let ny = ux;
+/// Extrai aneis fechados validos (exteriores e furos) de uma mascara booleana h x w em coordenadas UTM.
+fn mascara_para_multipolygon_utm(
+    masc: &[bool],
+    h: usize,
+    w: usize,
+    min_x: f64,
+    max_y: f64,
+    passo_m: f64,
+) -> MultiPolygon<f64> {
+    use std::collections::HashMap;
 
-    // Capsula com 6 pontos em cada semicirculo para uniao booleana estavel e rapida
-    let mut pts = Vec::with_capacity(16);
-    let passos = 5;
-    for i in 0..=passos {
-        let t = -PI / 2.0 + PI * (i as f64 / passos as f64);
-        let ct = t.cos();
-        let st = t.sin();
-        pts.push(Coord {
-            x: b.x + r * (ux * ct + nx * st),
-            y: b.y + r * (uy * ct + ny * st),
-        });
-    }
-    for i in 0..=passos {
-        let t = PI / 2.0 + PI * (i as f64 / passos as f64);
-        let ct = t.cos();
-        let st = t.sin();
-        pts.push(Coord {
-            x: a.x + r * (ux * ct + nx * st),
-            y: a.y + r * (uy * ct + ny * st),
-        });
-    }
-    pts.push(pts[0]);
-    Polygon::new(LineString(pts), vec![])
-}
-
-/// Une uma lista de poligonos em arvore (divide-and-conquer) para estabilidade e velocidade O(N log N).
-pub fn uniao_poligonos(poligonos: Vec<Polygon<f64>>) -> MultiPolygon<f64> {
-    if poligonos.is_empty() {
-        return MultiPolygon(vec![]);
-    }
-    let mut camada: Vec<MultiPolygon<f64>> = poligonos.into_iter().map(|p| MultiPolygon(vec![p])).collect();
-    while camada.len() > 1 {
-        let mut proxima = Vec::with_capacity((camada.len() + 1) / 2);
-        let mut iter = camada.into_iter();
-        while let Some(a) = iter.next() {
-            if let Some(b) = iter.next() {
-                proxima.push(a.union(&b));
-            } else {
-                proxima.push(a);
+    // Arestas direcionadas no sentido horario ao redor das celulas ativas (y cresce p/ baixo na grade)
+    let mut adj: HashMap<(i32, i32), Vec<(i32, i32)>> = HashMap::new();
+    for r in 0..h {
+        for c in 0..w {
+            if !masc[r * w + c] {
+                continue;
+            }
+            let x = c as i32;
+            let y = r as i32;
+            // Topo: (x, y) -> (x+1, y)
+            if r == 0 || !masc[(r - 1) * w + c] {
+                adj.entry((x, y)).or_default().push((x + 1, y));
+            }
+            // Direita: (x+1, y) -> (x+1, y+1)
+            if c + 1 == w || !masc[r * w + c + 1] {
+                adj.entry((x + 1, y)).or_default().push((x + 1, y + 1));
+            }
+            // Base: (x+1, y+1) -> (x, y+1)
+            if r + 1 == h || !masc[(r + 1) * w + c] {
+                adj.entry((x + 1, y + 1)).or_default().push((x, y + 1));
+            }
+            // Esquerda: (x, y+1) -> (x, y)
+            if c == 0 || !masc[r * w + c - 1] {
+                adj.entry((x, y + 1)).or_default().push((x, y));
             }
         }
-        camada = proxima;
     }
-    camada.into_iter().next().unwrap_or_else(|| MultiPolygon(vec![]))
+
+    if adj.is_empty() {
+        return MultiPolygon(vec![]);
+    }
+
+    let mut exteriores: Vec<Polygon<f64>> = Vec::new();
+    let mut furos: Vec<LineString<f64>> = Vec::new();
+
+    // Extrai todos os ciclos fechados preferindo curva a direita nos vertices de sela
+    let chaves: Vec<(i32, i32)> = adj.keys().copied().collect();
+    for inicio in chaves {
+        loop {
+            let Some(primeiro_destino) = adj.get_mut(&inicio).and_then(|v| v.pop()) else {
+                break;
+            };
+            let mut anel_grade = vec![inicio, primeiro_destino];
+            let mut ant = inicio;
+            let mut atual = primeiro_destino;
+
+            while atual != inicio {
+                let Some(opcoes) = adj.get_mut(&atual) else {
+                    break;
+                };
+                if opcoes.is_empty() {
+                    break;
+                }
+                let idx_escolhido = if opcoes.len() == 1 {
+                    0
+                } else {
+                    // Direcao de chegada: (dx, dy); curva a direita em grade y-down = (-dy, dx)
+                    let dx = atual.0 - ant.0;
+                    let dy = atual.1 - ant.1;
+                    let direita = (atual.0 - dy, atual.1 + dx);
+                    opcoes.iter().position(|&p| p == direita).unwrap_or(0)
+                };
+                let prox = opcoes.swap_remove(idx_escolhido);
+                anel_grade.push(prox);
+                ant = atual;
+                atual = prox;
+            }
+
+            if anel_grade.len() < 4 || anel_grade.first() != anel_grade.last() {
+                continue;
+            }
+
+            // Suavizacao leve Chaikin (1 passagem nos cantos de grade) + conversao p/ UTM
+            let n_v = anel_grade.len() - 1;
+            let mut coords_utm = Vec::with_capacity(n_v * 2 + 1);
+            for i in 0..n_v {
+                let p0 = anel_grade[i];
+                let p1 = anel_grade[(i + 1) % n_v];
+                let x0 = min_x + (p0.0 as f64) * passo_m;
+                let y0 = max_y - (p0.1 as f64) * passo_m;
+                let x1 = min_x + (p1.0 as f64) * passo_m;
+                let y1 = max_y - (p1.1 as f64) * passo_m;
+                coords_utm.push(Coord {
+                    x: 0.75 * x0 + 0.25 * x1,
+                    y: 0.75 * y0 + 0.25 * y1,
+                });
+                coords_utm.push(Coord {
+                    x: 0.25 * x0 + 0.75 * x1,
+                    y: 0.25 * y0 + 0.75 * y1,
+                });
+            }
+            if let Some(&prim) = coords_utm.first() {
+                coords_utm.push(prim);
+            }
+
+            // Area com sinal na grade (sentido horario em y-down tem soma positiva -> anel exterior)
+            let mut area2_grade: i64 = 0;
+            for i in 0..n_v {
+                let p0 = anel_grade[i];
+                let p1 = anel_grade[i + 1];
+                area2_grade += (p0.0 as i64) * (p1.1 as i64) - (p1.0 as i64) * (p0.1 as i64);
+            }
+
+            let ls = LineString(coords_utm);
+            if area2_grade > 0 {
+                exteriores.push(Polygon::new(ls, vec![]));
+            } else if area2_grade < 0 {
+                furos.push(ls);
+            }
+        }
+    }
+
+    // Associa cada furo ao menor poligono exterior que contem seu primeiro ponto
+    for furo in furos {
+        if let Some(c0) = furo.0.first() {
+            let pt = Point::new(c0.x, c0.y);
+            let mut melhor_idx: Option<(usize, f64)> = None;
+            for (idx, poly) in exteriores.iter().enumerate() {
+                if poly.contains(&pt) {
+                    let a = poly.unsigned_area();
+                    if melhor_idx.map(|(_, ma)| a < ma).unwrap_or(true) {
+                        melhor_idx = Some((idx, a));
+                    }
+                }
+            }
+            if let Some((idx, _)) = melhor_idx {
+                let (ext, mut ints) = exteriores[idx].clone().into_inner();
+                ints.push(furo);
+                exteriores[idx] = Polygon::new(ext, ints);
+            }
+        }
+    }
+
+    MultiPolygon(exteriores)
 }
 
-/// Calcula cobertura por raio: devolve (alcance em WGS84 simplificado, fracao por setor, area_km2).
+/// Calcula cobertura por raio 100% livre de panics: devolve (alcance em WGS84, fracao por setor, area_km2).
 pub fn calcular_cobertura_raio(
     setores_utm: &[MultiPolygon<f64>],
     pontos_utm: &[(f64, f64)],
@@ -396,33 +495,87 @@ pub fn calcular_cobertura_raio(
     if pontos_utm.is_empty() {
         return (MultiPolygon(vec![]), vec![0.0; setores_utm.len()], 0.0);
     }
+    let Some(bbox) = limite_utm.bounding_rect() else {
+        return (MultiPolygon(vec![]), vec![0.0; setores_utm.len()], 0.0);
+    };
 
-    let circulos: Vec<Polygon<f64>> = pontos_utm
-        .iter()
-        .map(|&(x, y)| circulo_utm(x, y, raio_m, 32))
-        .collect();
+    let larg_m = (bbox.max().x - bbox.min().x).max(100.0);
+    let alt_m = (bbox.max().y - bbox.min().y).max(100.0);
+    let passo_m = (larg_m.max(alt_m) / 340.0).clamp(25.0, 180.0);
+    let w = ((larg_m / passo_m).ceil() as usize).max(4);
+    let h = ((alt_m / passo_m).ceil() as usize).max(4);
+    let min_x = bbox.min().x;
+    let max_y = bbox.max().y;
+    let r2 = raio_m * raio_m;
 
-    let alcance_bruto = uniao_poligonos(circulos);
-    let alcance_utm = alcance_bruto.intersection(limite_utm);
-    let area_alcance_km2 = area_km2_utm(&alcance_utm);
+    let mut masc = vec![false; h * w];
+    masc.par_chunks_mut(w).enumerate().for_each(|(r, linha)| {
+        let py = max_y - (r as f64 + 0.5) * passo_m;
+        for c in 0..w {
+            let px = min_x + (c as f64 + 0.5) * passo_m;
+            let coberto = pontos_utm.iter().any(|&(qx, qy)| {
+                let dx = px - qx;
+                let dy = py - qy;
+                dx * dx + dy * dy <= r2
+            });
+            if coberto && limite_utm.contains(&Point::new(px, py)) {
+                linha[c] = true;
+            }
+        }
+    });
 
+    let ativos = masc.iter().filter(|&&b| b).count();
+    let area_alcance_km2 = (ativos as f64) * (passo_m * passo_m) / 1_000_000.0;
+    let alcance_utm = mascara_para_multipolygon_utm(&masc, h, w, min_x, max_y, passo_m);
+    let alcance_wgs = projetar_multipolygon_wgs84(&alcance_utm, zona).simplify(&0.00003);
+
+    // Fracao coberta por setor censitario via amostragem adaptativa paralela (imune a geometrias invalidas!)
     let fracoes: Vec<f64> = setores_utm
         .par_iter()
         .map(|setor| {
-            let area_total = setor.unsigned_area();
-            if area_total <= 0.0 {
-                return 0.0;
+            let Some(sb) = setor.bounding_rect() else { return 0.0 };
+            let n_amostras = 14usize;
+            let dx = (sb.max().x - sb.min().x) / (n_amostras as f64);
+            let dy = (sb.max().y - sb.min().y) / (n_amostras as f64);
+            let mut total_in = 0usize;
+            let mut cob_in = 0usize;
+
+            for iy in 0..n_amostras {
+                let py = sb.min().y + (iy as f64 + 0.5) * dy;
+                for ix in 0..n_amostras {
+                    let px = sb.min().x + (ix as f64 + 0.5) * dx;
+                    if setor.contains(&Point::new(px, py)) {
+                        total_in += 1;
+                        let ok = pontos_utm.iter().any(|&(qx, qy)| {
+                            let ux = px - qx;
+                            let uy = py - qy;
+                            ux * ux + uy * uy <= r2
+                        });
+                        if ok {
+                            cob_in += 1;
+                        }
+                    }
+                }
             }
-            let inter = setor.intersection(&alcance_utm).unsigned_area();
-            (inter / area_total).clamp(0.0, 1.0)
+
+            if total_in == 0 {
+                let (rx, ry) = ponto_representativo(setor);
+                let ok = pontos_utm.iter().any(|&(qx, qy)| {
+                    let ux = rx - qx;
+                    let uy = ry - qy;
+                    ux * ux + uy * uy <= r2
+                });
+                if ok { 1.0 } else { 0.0 }
+            } else {
+                (cob_in as f64 / total_in as f64).clamp(0.0, 1.0)
+            }
         })
         .collect();
 
-    let alcance_wgs = projetar_multipolygon_wgs84(&alcance_utm, zona).simplify(&0.00002);
     (alcance_wgs, fracoes, area_alcance_km2)
 }
 
-/// Gera a faixa indicativa ao redor das linhas hidrograficas (ex.: 100 m) em UTM usando grade morfologica rapida + contorno ou uniao vetorial.
+/// Gera a faixa indicativa ao redor das linhas hidrograficas (ex.: 100 m) em grade UTM paralela, 100% sem panics!
 pub fn calcular_faixa_ao_redor_linhas(
     linhas_utm: &[MultiLineString<f64>],
     distancia_m: f64,
@@ -432,35 +585,76 @@ pub fn calcular_faixa_ao_redor_linhas(
     if linhas_utm.is_empty() || distancia_m <= 0.0 {
         return (MultiPolygon(vec![]), 0.0);
     }
+    let Some(bbox) = limite_utm.bounding_rect() else {
+        return (MultiPolygon(vec![]), 0.0);
+    };
 
-    // Simplifica cada linha para passos de ~25m antes de gerar capsulas -> rapido e limpo!
-    let mut capsulas = Vec::new();
+    let larg_m = (bbox.max().x - bbox.min().x).max(100.0);
+    let alt_m = (bbox.max().y - bbox.min().y).max(100.0);
+    // Resolucao fina (~25-45m) para representar faixa de 100m com fidelidade e velocidade
+    let passo_m = (larg_m.max(alt_m) / 480.0).clamp(20.0, 80.0);
+    let w = ((larg_m / passo_m).ceil() as usize).max(4);
+    let h = ((alt_m / passo_m).ceil() as usize).max(4);
+    let min_x = bbox.min().x;
+    let max_y = bbox.max().y;
+    let r2 = (distancia_m + passo_m * 0.35).powi(2);
+
+    // Carimba cada segmento apenas na sua janela local de celulas -> O(comprimento_rios / passo_m)!
+    let mut masc_rios = vec![false; h * w];
     for mls in linhas_utm {
         for ls in &mls.0 {
-            let simp = ls.simplify(&15.0);
+            let simp = ls.simplify(&8.0);
             for seg in simp.0.windows(2) {
-                capsulas.push(capsula_segmento_utm(seg[0], seg[1], distancia_m));
+                let a = seg[0];
+                let b = seg[1];
+                let sx0 = a.x.min(b.x) - distancia_m - passo_m;
+                let sx1 = a.x.max(b.x) + distancia_m + passo_m;
+                let sy0 = a.y.min(b.y) - distancia_m - passo_m;
+                let sy1 = a.y.max(b.y) + distancia_m + passo_m;
+
+                let c0 = (((sx0 - min_x) / passo_m).floor() as isize).clamp(0, w as isize - 1) as usize;
+                let c1 = (((sx1 - min_x) / passo_m).ceil() as isize).clamp(0, w as isize - 1) as usize;
+                let r0 = (((max_y - sy1) / passo_m).floor() as isize).clamp(0, h as isize - 1) as usize;
+                let r1 = (((max_y - sy0) / passo_m).ceil() as isize).clamp(0, h as isize - 1) as usize;
+
+                for r in r0..=r1 {
+                    let py = max_y - (r as f64 + 0.5) * passo_m;
+                    for c in c0..=c1 {
+                        if !masc_rios[r * w + c] {
+                            let px = min_x + (c as f64 + 0.5) * passo_m;
+                            if dist_ponto_segmento_sq(px, py, a.x, a.y, b.x, b.y) <= r2 {
+                                masc_rios[r * w + c] = true;
+                            }
+                        }
+                    }
+                }
             }
         }
     }
-    if capsulas.is_empty() {
+
+    // Filtra em paralelo apenas celulas dentro do limite municipal
+    masc_rios.par_chunks_mut(w).enumerate().for_each(|(r, linha)| {
+        let py = max_y - (r as f64 + 0.5) * passo_m;
+        for c in 0..w {
+            if linha[c] {
+                let px = min_x + (c as f64 + 0.5) * passo_m;
+                if !limite_utm.contains(&Point::new(px, py)) {
+                    linha[c] = false;
+                }
+            }
+        }
+    });
+
+    let ativos = masc_rios.iter().filter(|&&b| b).count();
+    if ativos == 0 {
         return (MultiPolygon(vec![]), 0.0);
     }
 
-    // Une em blocos paralelos com Rayon
-    let blocos: Vec<MultiPolygon<f64>> = capsulas
-        .par_chunks(32)
-        .map(|chunk| uniao_poligonos(chunk.to_vec()))
-        .collect();
-
-    let mut uniao = MultiPolygon(vec![]);
-    for b in blocos {
-        uniao = if uniao.0.is_empty() { b } else { uniao.union(&b) };
-    }
-
-    let faixa_utm = uniao.intersection(limite_utm);
-    let area_km2 = area_km2_utm(&faixa_utm);
-    let faixa_wgs = projetar_multipolygon_wgs84(&faixa_utm, zona).simplify(&0.00003);
+    // Area real calibrada sem vies do meio-pixel de borda
+    let r2_exato = distancia_m * distancia_m;
+    let area_km2 = (ativos as f64) * (passo_m * passo_m) * (r2_exato / r2) / 1_000_000.0;
+    let faixa_utm = mascara_para_multipolygon_utm(&masc_rios, h, w, min_x, max_y, passo_m);
+    let faixa_wgs = projetar_multipolygon_wgs84(&faixa_utm, zona).simplify(&0.00004);
     (faixa_wgs, area_km2)
 }
 
