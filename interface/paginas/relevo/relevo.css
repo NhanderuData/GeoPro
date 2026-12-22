@@ -6,6 +6,7 @@
 /* Abertura: a cena aparece com fade quando o Plotly termina de desenhar. */
 #cena { opacity: 0; transition: opacity 0.7s ease; }
 #cena.is-pronto { opacity: 1; }
+#cena.is-mirando, #cena.is-mirando * { cursor: crosshair !important; }
 
 .relevo-carregando {
   position: absolute;
@@ -30,6 +31,111 @@
   animation: relevo-girar 0.9s linear infinite;
 }
 @keyframes relevo-girar { to { transform: rotate(360deg); } }
+
+/* Caixas de ferramentas 3D (Perfil Topografico A->B + Simulador de Cheia) */
+.relevo-tool-box {
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.relevo-tool-box.is-active {
+  border-color: var(--accent-highlight);
+  box-shadow: 0 0 0 1px var(--accent-soft);
+}
+
+.relevo-tool-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font: 600 11.5px/1.2 var(--font-ui);
+  color: var(--text-primary);
+}
+
+.relevo-action-btn {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-medium);
+  font: 600 11.5px/1.2 var(--font-ui);
+  color: var(--text-primary);
+  text-align: center;
+  transition: all 0.14s var(--curve-std);
+}
+.relevo-action-btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+.relevo-action-btn.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent-highlight);
+  color: var(--accent-highlight);
+}
+
+.relevo-mini-btn {
+  all: unset;
+  cursor: pointer;
+  font: 500 10.5px/1 var(--font-ui);
+  color: var(--text-muted);
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+}
+.relevo-mini-btn:hover { color: var(--danger); border-color: var(--border-medium); }
+
+.relevo-tool-hint {
+  font: 400 11px/1.38 var(--font-ui);
+  color: var(--text-muted);
+}
+
+.relevo-slider {
+  width: 100%;
+  accent-color: #38bdf8;
+  cursor: pointer;
+  margin: 2px 0;
+}
+
+.relevo-perfil-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 8px;
+  padding-top: 4px;
+  font: 500 10.5px/1.25 var(--font-ui);
+  color: var(--text-muted);
+}
+.relevo-perfil-kpis b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+.relevo-visada-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font: 600 10.5px/1.2 var(--font-ui);
+  margin-top: 4px;
+}
+.relevo-visada-badge.is-ok { background: rgba(34, 197, 94, 0.14); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+.relevo-visada-badge.is-blocked { background: rgba(248, 113, 113, 0.14); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.35); }
+
+.relevo-perfil-svg {
+  width: 100%;
+  height: 112px;
+  display: block;
+  margin-top: 4px;
+  border-radius: 7px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+}
+
 @media (max-width: 640px) { .relevo-carregando { inset: 0 0 42% 0; } }
 @media (prefers-reduced-motion: reduce) {
   #cena { transition: none; }

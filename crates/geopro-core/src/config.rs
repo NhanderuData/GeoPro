@@ -20,6 +20,9 @@ pub const CELULAS_3D_PADRAO: usize = 400;
 pub const USER_AGENT: &str = "GeoPro-Rust/3.0 (plataforma escalavel de inteligencia territorial)";
 
 pub const URL_IBGE_SETORES: &str = "https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios/Agregados_por_Setor_csv/Agregados_por_setores_basico_BR_20260520.zip";
+pub const URL_IBGE_DEMOGRAFIA: &str = "https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios/Agregados_por_Setor_csv/Agregados_por_setores_demografia_BR.zip";
+pub const URL_IBGE_DOMICILIO2: &str = "https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios/Agregados_por_Setor_csv/Agregados_por_setores_caracteristicas_domicilio2_BR_20250417.zip";
+pub const URL_ESA_WORLDCOVER_BASE: &str = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map";
 pub const URL_CNES_GOIAS: &str = "https://dadosabertos.go.gov.br/dataset/29fae0d4-170e-4f59-927e-a5070e917fe3/resource/7559175a-98ac-4719-bf30-5e6455ba57c5/download/cnes-estabelecimentos-de-saude-goias.csv";
 pub const URL_COPERNICUS_BASE: &str = "https://copernicus-dem-30m.s3.amazonaws.com";
 
@@ -119,6 +122,8 @@ impl CaminhosProjeto {
             equipamentos: pasta.join(format!("equipamentos_osm_{slug}.geojson")),
             hidrografia: pasta.join(format!("hidrografia_osm_{slug}.geojson")),
             vias: pasta.join(format!("vias_osm_{slug}.geojson")),
+            rede_viaria: pasta.join(format!("rede_viaria_osm_{slug}.geojson")),
+            censo_indicadores: pasta.join(format!("censo_indicadores_{slug}_2022.json")),
             painel_html: pasta.join(format!("painel_territorial_{slug}.html")),
             relevo_html: pasta.join(nome_3d),
             entrada_html: self.raiz.join("login.html"),
@@ -146,6 +151,8 @@ pub struct ArquivosMunicipio {
     pub equipamentos: PathBuf,
     pub hidrografia: PathBuf,
     pub vias: PathBuf,
+    pub rede_viaria: PathBuf,
+    pub censo_indicadores: PathBuf,
     pub painel_html: PathBuf,
     pub relevo_html: PathBuf,
     pub entrada_html: PathBuf,

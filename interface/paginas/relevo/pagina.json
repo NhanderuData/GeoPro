@@ -1,6 +1,6 @@
 {
   "modelo": "pagina.html",
-  "componentes": ["cabecalho", "abas", "cartao", "inspetor", "diretorio", "camadas", "legenda", "zoom", "barra-status", "dica", "histograma", "login"],
+  "componentes": ["cabecalho", "abas", "cartao", "inspetor", "diretorio", "camadas", "exportar", "legenda", "zoom", "barra-status", "dica", "histograma", "login"],
   "estilos": ["relevo.css"],
   "scripts": ["cena.js", "app.js"],
   "bibliotecas": ["plotly"]

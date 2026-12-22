@@ -1,63 +1,99 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8" />
-  <title>Relatorio Territorial — Nerópolis (GO) | GeoPro</title>
+  <meta charset="utf-8">
+  <title>Laudo Executivo Territorial — Nerópolis (GO) | GeoPro</title>
   <style>
-    body { font-family: Inter, system-ui, sans-serif; color:#0f172a; max-width:960px; margin:28px auto; padding:0 20px; line-height:1.5; }
-    .top { display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0f766e; padding-bottom:12px; margin-bottom:20px; }
-    .btn { background:#0f766e; color:#fff; border:0; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
-    .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:20px; }
-    .kpi { border:1px solid #e2e8f0; border-radius:10px; padding:12px; background:#f8fafc; }
-    .kpi b { display:block; font-size:20px; color:#0f766e; }
-    .kpi span { font-size:12px; color:#64748b; }
-    h2 { font-size:17px; margin-top:24px; color:#0f172a; border-left:4px solid #0f766e; padding-left:10px; }
-    table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
-    th, td { padding:8px 10px; border-bottom:1px solid #e2e8f0; text-align:left; }
-    th { background:#f1f5f9; }
-    .n { text-align:right; }
-    .dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; }
-    .nota { margin-top:24px; padding:12px; background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; font-size:12px; color:#9a3412; }
-    @media print { .btn { display:none; } body { margin:0; } }
+    @page { size: A4 portrait; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body { font-family: Inter, system-ui, sans-serif; color: #0f172a; background: #e2e8f0; margin: 0; padding: 24px 12px; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .barra { max-width: 210mm; margin: 0 auto 14px; display: flex; justify-content: space-between; align-items: center; }
+    .folha { max-width: 210mm; margin: 0 auto; background: #fff; padding: 26px 32px 34px; border-radius: 12px; box-shadow: 0 12px 36px rgba(15,23,42,.14); }
+    .btn { background: #0f766e; color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; font-weight: 600; cursor: pointer; }
+    .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #0f766e; padding-bottom: 14px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 22px; }
+    h2 { font-size: 15px; margin: 22px 0 10px; border-left: 4px solid #0f766e; padding-left: 9px; page-break-after: avoid; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin: 10px 0 14px; }
+    .kpi { border: 1px solid #e2e8f0; border-radius: 9px; padding: 10px 11px; background: #f8fafc; page-break-inside: avoid; }
+    .kpi b { display: block; font-size: 18px; color: #0f766e; }
+    .kpi span { font-size: 11px; color: #64748b; }
+    .duas { display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; align-items: start; }
+    .box { border: 1px solid #e2e8f0; border-radius: 9px; padding: 11px 12px; background: #fcfcfd; page-break-inside: avoid; }
+    .box h3 { margin: 0 0 8px; font-size: 12.5px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 6px; }
+    th, td { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { background: #f1f5f9; }
+    .n { text-align: right; font-variant-numeric: tabular-nums; }
+    code { font-family: Consolas, monospace; font-size: 11px; background: #f1f5f9; padding: 1px 4px; border-radius: 4px; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+    .pir-wrap { display: flex; flex-direction: column; gap: 3px; }
+    .pir-row { display: grid; grid-template-columns: 36px 1fr 40px 1fr 36px; align-items: center; gap: 5px; font-size: 10px; }
+    .pir-age { text-align: center; font-weight: 600; color: #475569; }
+    .pir-num { text-align: right; color: #64748b; }
+    .pir-num.is-r { text-align: left; }
+    .pir-left, .pir-right { height: 8px; background: #f1f5f9; border-radius: 2px; display: flex; }
+    .pir-left { justify-content: flex-end; }
+    .pir-left i { display: block; height: 100%; background: #0284c7; border-radius: 2px; }
+    .pir-right i { display: block; height: 100%; background: #db2777; border-radius: 2px; }
+    .pir-foot { display: flex; justify-content: space-between; font-size: 10px; color: #475569; margin-top: 7px; padding-top: 6px; border-top: 1px solid #e2e8f0; }
+    .nota { margin-top: 22px; padding: 10px 12px; border-radius: 8px; background: #f8fafc; border: 1px solid #cbd5e1; font-size: 10.5px; color: #475569; }
+    @media print { body { background: #fff; padding: 0; } .folha { box-shadow: none; padding: 0; max-width: none; } .barra { display: none; } }
   </style>
 </head>
 <body>
-  <div class="top">
-    <div>
-      <h1 style="margin:0;font-size:24px">GeoPro — Relatorio Territorial: Nerópolis (GO)</h1>
-      <div style="font-size:12px;color:#64748b">Codigo IBGE: 5214507 · Gerado em 14/12/2026 21:58</div>
+  <div class="barra">
+    <b style="font-size:13px;color:#334155">📄 GeoPro — Laudo Executivo Municipal (A4 / PDF)</b>
+    <button class="btn" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+  </div>
+  <article class="folha">
+    <header class="top">
+      <div>
+        <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#0f766e">GeoPro · Laudo Técnico de Inteligência Territorial</div>
+        <h1>Nerópolis — Goiás (GO)</h1>
+        <div style="font-size:12px;color:#475569">Código IBGE: 5214507 · Emitido em 22/12/2026 às 12:32</div>
+      </div>
+    </header>
+
+    <div class="kpis">
+      <div class="kpi"><b>31.932</b><span>População Residente (Censo 2022)</span></div>
+      <div class="kpi"><b>12.716</b><span>Domicílios Particulares</span></div>
+      <div class="kpi"><b>156,0</b><span>Densidade (hab/km²) · 96,9% urb.</span></div>
+      <div class="kpi"><b>416,3 km</b><span>Malha Viária · 136,3 km rios</span></div>
     </div>
-    <button class="btn" onclick="window.print()">Imprimir / Salvar PDF</button>
-  </div>
 
-  <div class="kpis">
-    <div class="kpi"><b>31.932</b><span>Habitantes (Censo 2022)</span></div>
-    <div class="kpi"><b>97.6%</b><span>Cobertura Saude (&le; 1.5 km)</span></div>
-    <div class="kpi"><b>60.2%</b><span>Cobertura Educacao (&le; 1.5 km)</span></div>
-    <div class="kpi"><b>5.89%</b><span>Declividade media (748–1005 m)</span></div>
-  </div>
+    <h2>1. Síntese Demográfica e Estrutura Etária</h2>
+    <div class="duas">
+      <div class="box">
+        <h3>Indicadores Populacionais</h3>
+        <table>
+          <thead><tr><th>Grupo</th><th class="n">População</th><th class="n">%</th></tr></thead>
+          <tbody>
+            <tr><td>Urbana (38 setores)</td><td class="n">30.954</td><td class="n">96,9%</td></tr>
+            <tr><td>Rural (4 setores)</td><td class="n">978</td><td class="n">3,1%</td></tr>
+            <tr><td><b>Crianças e Adolescentes (0–14 anos)</b></td><td class="n">6.857</td><td class="n"><b>21,5%</b></td></tr>
+            <tr><td><b>Idosos (60+ anos)</b></td><td class="n">4.022</td><td class="n"><b>12,6%</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="box"><h3>Pirâmide Etária Municipal (Censo 2022)</h3><div class="pir-wrap"><div class="pir-row"><span class="pir-num">764</span><div class="pir-left"><i style="width:28.6%"></i></div><span class="pir-age">70+</span><div class="pir-right"><i style="width:34.1%"></i></div><span class="pir-num is-r">909</span></div><div class="pir-row"><span class="pir-num">1.045</span><div class="pir-left"><i style="width:39.2%"></i></div><span class="pir-age">60–69</span><div class="pir-right"><i style="width:48.7%"></i></div><span class="pir-num is-r">1.298</span></div><div class="pir-row"><span class="pir-num">1.759</span><div class="pir-left"><i style="width:65.9%"></i></div><span class="pir-age">50–59</span><div class="pir-right"><i style="width:69.1%"></i></div><span class="pir-num is-r">1.843</span></div><div class="pir-row"><span class="pir-num">2.313</span><div class="pir-left"><i style="width:86.7%"></i></div><span class="pir-age">40–49</span><div class="pir-right"><i style="width:91.9%"></i></div><span class="pir-num is-r">2.452</span></div><div class="pir-row"><span class="pir-num">2.478</span><div class="pir-left"><i style="width:92.9%"></i></div><span class="pir-age">30–39</span><div class="pir-right"><i style="width:100.0%"></i></div><span class="pir-num is-r">2.668</span></div><div class="pir-row"><span class="pir-num">1.219</span><div class="pir-left"><i style="width:45.7%"></i></div><span class="pir-age">25–29</span><div class="pir-right"><i style="width:47.7%"></i></div><span class="pir-num is-r">1.272</span></div><div class="pir-row"><span class="pir-num">1.266</span><div class="pir-left"><i style="width:47.5%"></i></div><span class="pir-age">20–24</span><div class="pir-right"><i style="width:49.4%"></i></div><span class="pir-num is-r">1.317</span></div><div class="pir-row"><span class="pir-num">1.240</span><div class="pir-left"><i style="width:46.5%"></i></div><span class="pir-age">15–19</span><div class="pir-right"><i style="width:45.5%"></i></div><span class="pir-num is-r">1.215</span></div><div class="pir-row"><span class="pir-num">1.125</span><div class="pir-left"><i style="width:42.2%"></i></div><span class="pir-age">10–14</span><div class="pir-right"><i style="width:41.6%"></i></div><span class="pir-num is-r">1.111</span></div><div class="pir-row"><span class="pir-num">1.195</span><div class="pir-left"><i style="width:44.8%"></i></div><span class="pir-age">5–9</span><div class="pir-right"><i style="width:42.7%"></i></div><span class="pir-num is-r">1.139</span></div><div class="pir-row"><span class="pir-num">1.163</span><div class="pir-left"><i style="width:43.6%"></i></div><span class="pir-age">0–4</span><div class="pir-right"><i style="width:42.0%"></i></div><span class="pir-num is-r">1.121</span></div></div><div class="pir-foot"><span style="color:#0284c7"><b>■ Homens</b></span><span>Índice envelhec.: <b>58,7</b></span><span style="color:#db2777"><b>■ Mulheres</b></span></div></div>
+    </div>
 
-  <h2>1. Demografia (Urbano vs. Rural)</h2>
-  <table>
-    <thead><tr><th>Situacao</th><th class="n">Populacao</th><th class="n">%</th><th class="n">Domicilios</th></tr></thead>
-    <tbody><tr><td>Urbana</td><td class='n'>30.954</td><td class='n'>96.9%</td><td class='n'>11.972</td></tr><tr><td>Rural</td><td class='n'>978</td><td class='n'>3.1%</td><td class='n'>744</td></tr></tbody>
-  </table>
+    <h2>2. Acessibilidade Viária Real (Isócronas) vs. Raio Linear</h2>
+    <table>
+      <thead><tr><th>Serviço</th><th class="n">Unidades</th><th class="n">Isócrona 15 min a pé (Tobler)</th><th class="n">10 min Veículo/Amb.</th><th class="n">Raio 1,5 km</th></tr></thead>
+      <tbody>
+        <tr><td><b>Saúde (UBS / CNES)</b></td><td class="n">55</td><td class="n"><b>89,3%</b></td><td class="n">96,4%</td><td class="n">96,9%</td></tr>
+        <tr><td><b>Educação (Escolas)</b></td><td class="n">5</td><td class="n"><b>45,9%</b></td><td class="n">—</td><td class="n">66,1%</td></tr>
+      </tbody>
+    </table>
 
-  <h2>2. Relevo e Classes de Declividade (EMBRAPA)</h2>
-  <p style="font-size:13px;color:#475569">Altitude de 747.6 m a 1004.7 m (amplitude 257.1 m). Faixa de atencao hidrica (100 m): 26.23 km² abrangendo 24 setores.</p>
-  <table>
-    <thead><tr><th>Classe de Declividade</th><th class="n">% da Area Municipal</th></tr></thead>
-    <tbody><tr><td><span class='dot' style='background:#16a34a'></span>Plano (0–3%)</td><td class='n'>15.16%</td></tr><tr><td><span class='dot' style='background:#84cc16'></span>Suave ondulado (3–8%)</td><td class='n'>65.29%</td></tr><tr><td><span class='dot' style='background:#eab308'></span>Ondulado (8–20%)</td><td class='n'>19.29%</td></tr><tr><td><span class='dot' style='background:#f97316'></span>Forte ondulado (20–45%)</td><td class='n'>0.25%</td></tr><tr><td><span class='dot' style='background:#dc2626'></span>Montanhoso (&gt;45%)</td><td class='n'>0.0%</td></tr></tbody>
-  </table>
+    <h2>3. Diagnóstico de Saneamento Básico (IBGE Censo 2022)</h2><div class="kpis"><div class="kpi"><b>71,4%</b><span>Água via Rede Geral</span></div><div class="kpi"><b>40,2%</b><span>Esgotamento Adequado</span></div><div class="kpi"><b>97,9%</b><span>Coleta Regular de Lixo</span></div><div class="kpi"><b>69,8%</b><span>Índice Sintético Geral</span></div></div>
+    <h2>4. Uso e Cobertura do Solo (Satélite 10 m) e Preservação de APP Hídrica</h2><div class="kpis"><div class="kpi"><b>37,8%</b><span>Vegetação Nativa</span></div><div class="kpi"><b>56,9%</b><span>Agropecuária / Lavoura</span></div><div class="kpi"><b>3,4%</b><span>Mancha Construída</span></div><div class="kpi"><b>65,8%</b><span>APP 100 m Preservada (30,7 km²)</span></div></div><table><thead><tr><th>Classe Sentinel-1/2 (ESA WorldCover 10 m)</th><th class="n">Área</th><th class="n">%</th></tr></thead><tbody><tr><td><span class="dot" style="background:#15803d"></span>Cobertura arbórea / Mata nativa</td><td class="n">77,43 km²</td><td class="n">37,6%</td></tr><tr><td><span class="dot" style="background:#65a30d"></span>Vegetação arbustiva / Cerrado</td><td class="n">0,29 km²</td><td class="n">0,1%</td></tr><tr><td><span class="dot" style="background:#d9f99d"></span>Pastagem / Campo gramíneo</td><td class="n">77,05 km²</td><td class="n">37,4%</td></tr><tr><td><span class="dot" style="background:#f59e0b"></span>Agricultura / Lavoura</td><td class="n">40,16 km²</td><td class="n">19,5%</td></tr><tr><td><span class="dot" style="background:#ef4444"></span>Área construída / Mancha urbana</td><td class="n">6,96 km²</td><td class="n">3,4%</td></tr><tr><td><span class="dot" style="background:#a8a29e"></span>Solo exposto / Mineração</td><td class="n">0,22 km²</td><td class="n">0,1%</td></tr><tr><td><span class="dot" style="background:#0ea5e9"></span>Corpos d'água permanentes</td><td class="n">3,69 km²</td><td class="n">1,8%</td></tr><tr><td><span class="dot" style="background:#14b8a6"></span>Vegetação inundável / Várzea</td><td class="n">0,03 km²</td><td class="n">0,0%</td></tr></tbody></table><p style="font-size:11.5px;color:#475569;margin-top:6px">Na faixa hídrica de 100 m, <b>65,8%</b> encontram-se preservados com vegetação nativa/água e <b>34,2%</b> apresentam ocupação antrópica.</p>
+    <h2>5. Plano Diretor de Expansão Sugerido por IA (Alocação Ótima MCLP + Isócrona 15 min)</h2><h3 style="font-size:13px;margin:12px 0 5px">Novas Unidades Básicas de Saúde (UBS) Recomendadas</h3><table><thead><tr><th>#</th><th>Unidade Proposta</th><th>Setor</th><th>Coordenadas</th><th class="n">Impacto Pop.</th><th class="n">Idosos 60+</th><th class="n">Cob. Acum.</th></tr></thead><tbody><tr><td><b>#1</b></td><td>Nova UBS Sugerida #1</td><td><code>521450705000042</code></td><td><code>-16.42904, -49.22318</code></td><td class="n"><b>+826 hab</b></td><td class="n">+52</td><td class="n">91,8%</td></tr><tr><td><b>#2</b></td><td>Nova UBS Sugerida #2</td><td><code>521450705000008</code></td><td><code>-16.39153, -49.23248</code></td><td class="n"><b>+296 hab</b></td><td class="n">+33</td><td class="n">92,8%</td></tr><tr><td><b>#3</b></td><td>Nova UBS Sugerida #3</td><td><code>521450705000032</code></td><td><code>-16.38390, -49.23613</code></td><td class="n"><b>+123 hab</b></td><td class="n">+22</td><td class="n">93,1%</td></tr></tbody></table><h3 style="font-size:13px;margin:12px 0 5px">Novas Escolas / Creches Recomendadas</h3><table><thead><tr><th>#</th><th>Unidade Proposta</th><th>Setor</th><th>Coordenadas</th><th class="n">Impacto Pop.</th><th class="n">Crianças 0–14</th><th class="n">Cob. Acum.</th></tr></thead><tbody><tr><td><b>#1</b></td><td>Nova Escola / Creche #1</td><td><code>521450705000037</code></td><td><code>-16.43037, -49.21820</code></td><td class="n"><b>+6.595 hab</b></td><td class="n">+1.689</td><td class="n">66,0%</td></tr><tr><td><b>#2</b></td><td>Nova Escola / Creche #2</td><td><code>521450705000009</code></td><td><code>-16.39327, -49.22874</code></td><td class="n"><b>+5.518 hab</b></td><td class="n">+1.238</td><td class="n">83,3%</td></tr><tr><td><b>#3</b></td><td>Nova Escola / Creche #3</td><td><code>521450705000034</code></td><td><code>-16.42866, -49.22535</code></td><td class="n"><b>+1.072 hab</b></td><td class="n">+275</td><td class="n">86,6%</td></tr></tbody></table>
 
-  <h2>3. Setores Prioritarios para Atendimento</h2>
-  <table>
-    <thead><tr><th>Setor</th><th>Bairro</th><th>Situacao</th><th class="n">Populacao</th><th class="n">Dist. Saude</th><th class="n">Dist. Educacao</th></tr></thead>
-    <tbody><tr><td><code>521450705000023</code></td><td>Sem bairro definido</td><td>Rural</td><td class='n'>220</td><td class='n'>8.51 km</td><td class='n'>11.19 km</td></tr><tr><td><code>521450705000038</code></td><td>Sem bairro definido</td><td>Urbana</td><td class='n'>1.135</td><td class='n'>0.63 km</td><td class='n'>2.83 km</td></tr><tr><td><code>521450705000034</code></td><td>Sem bairro definido</td><td>Urbana</td><td class='n'>1.265</td><td class='n'>0.74 km</td><td class='n'>2.21 km</td></tr><tr><td><code>521450705000043</code></td><td>Sem bairro definido</td><td>Urbana</td><td class='n'>984</td><td class='n'>0.48 km</td><td class='n'>2.38 km</td></tr><tr><td><code>521450705000008</code></td><td>Sem bairro definido</td><td>Urbana</td><td class='n'>1.070</td><td class='n'>0.89 km</td><td class='n'>1.64 km</td></tr><tr><td><code>521450705000040</code></td><td>Sem bairro definido</td><td>Urbana</td><td class='n'>847</td><td class='n'>0.27 km</td><td class='n'>2.90 km</td></tr><tr><td><code>521450705000037</code></td><td>Sem bairro definido</td><td>Urbana</td><td class='n'>960</td><td class='n'>0.32 km</td><td class='n'>2.36 km</td></tr><tr><td><code>521450705000041</code></td><td>Sem bairro definido</td><td>Rural</td><td class='n'>314</td><td class='n'>3.69 km</td><td class='n'>3.87 km</td></tr><tr><td><code>521450705000047</code></td><td>Sem bairro definido</td><td>Urbana</td><td class='n'>700</td><td class='n'>0.05 km</td><td class='n'>3.27 km</td></tr><tr><td><code>521450705000007</code></td><td>Sem bairro definido</td><td>Urbana</td><td class='n'>1.157</td><td class='n'>0.78 km</td><td class='n'>1.13 km</td></tr></tbody>
-  </table>
-
-  <div class="nota">
-    <b>Nota metodologica:</b> Fontes oficiais IBGE Censo 2022, CNES/SES-GO, OpenStreetMap e Copernicus GLO-30. A faixa de atencao hidrica e apenas uma triagem indicativa e nao substitui mapeamentos oficiais de risco.
-  </div>
+    <footer class="nota">
+      <b>Nota Metodológica:</b> Dados oficiais IBGE Censo Demográfico 2022 (42 setores censitários), OpenStreetMap (ODbL), Copernicus GLO-30 e ESA WorldCover 10 m (Sentinel-1/2). Triagem espacial estratégica sujeita a validação cadastral in loco.
+    </footer>
+  </article>
 </body>
 </html>

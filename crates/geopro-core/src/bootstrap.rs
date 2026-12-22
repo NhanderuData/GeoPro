@@ -904,7 +904,7 @@ fn provisionar_osm_e_saude(
           nwr[\"amenity\"~\"hospital|clinic|doctors|health_post\"]({0},{1},{2},{3});\
           nwr[\"healthcare\"~\"hospital|clinic|centre|doctor\"]({0},{1},{2},{3});\
           nwr[\"amenity\"~\"police|fire_station|townhall|community_centre\"]({0},{1},{2},{3});\
-          nwr[\"highway\"~\"motorway|trunk|primary|secondary|tertiary\"]({0},{1},{2},{3});\
+          way[\"highway\"~\"motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|pedestrian|footway|track|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link\"]({0},{1},{2},{3});\
           nwr[\"waterway\"~\"river|stream|canal|drain\"]({0},{1},{2},{3});\
           nwr[\"natural\"=\"spring\"]({0},{1},{2},{3});\
           nwr[\"leisure\"~\"park|nature_reserve\"]({0},{1},{2},{3});\
@@ -934,6 +934,7 @@ fn provisionar_osm_e_saude(
     let mut saude_osm_feats = Vec::new();
     let mut hidro_feats = Vec::new();
     let mut vias_feats = Vec::new();
+    let mut rede_feats = Vec::new();
     let mut prefeitura_osm: Option<PrefeituraInfo> = None;
 
     for item in &elementos {
@@ -1037,24 +1038,72 @@ fn provisionar_osm_e_saude(
             }
         }
 
-        for (chave, destino) in [("waterway", &mut hidro_feats), ("highway", &mut vias_feats)] {
-            if let Some(tipo_l) = tags.get(chave).and_then(Value::as_str) {
-                if let Some(geom_arr) = item.get("geometry").and_then(Value::as_array) {
-                    let coords: Vec<Coord<f64>> = geom_arr
-                        .iter()
-                        .filter_map(|p| Some(Coord { x: p.get("lon")?.as_f64()?, y: p.get("lat")?.as_f64()? }))
-                        .collect();
-                    if coords.len() >= 2 {
-                        let rec = recortar_mls_no_limite(&MultiLineString(vec![LineString(coords)]), limite);
-                        if !rec.0.is_empty() {
-                            destino.push(json!({
+        if let Some(tipo_w) = tags.get("waterway").and_then(Value::as_str) {
+            if let Some(geom_arr) = item.get("geometry").and_then(Value::as_array) {
+                let coords: Vec<Coord<f64>> = geom_arr
+                    .iter()
+                    .filter_map(|p| Some(Coord { x: p.get("lon")?.as_f64()?, y: p.get("lat")?.as_f64()? }))
+                    .collect();
+                if coords.len() >= 2 {
+                    let rec = recortar_mls_no_limite(&MultiLineString(vec![LineString(coords)]), limite);
+                    if !rec.0.is_empty() {
+                        hidro_feats.push(json!({
+                            "type": "Feature",
+                            "properties": {
+                                "nome": tags.get("name").and_then(Value::as_str),
+                                "ref": tags.get("ref").and_then(Value::as_str),
+                                "tipo": tipo_w,
+                            },
+                            "geometry": multilinestring_para_json(&rec, 6),
+                        }));
+                    }
+                }
+            }
+        }
+
+        if let Some(tipo_h) = tags.get("highway").and_then(Value::as_str) {
+            if let Some(geom_arr) = item.get("geometry").and_then(Value::as_array) {
+                let coords: Vec<Coord<f64>> = geom_arr
+                    .iter()
+                    .filter_map(|p| Some(Coord { x: p.get("lon")?.as_f64()?, y: p.get("lat")?.as_f64()? }))
+                    .collect();
+                if coords.len() >= 2 {
+                    let rec = recortar_mls_no_limite(&MultiLineString(vec![LineString(coords)]), limite);
+                    if !rec.0.is_empty() {
+                        let oneway_raw = tags.get("oneway").and_then(Value::as_str).unwrap_or("");
+                        let junction = tags.get("junction").and_then(Value::as_str).unwrap_or("");
+                        let oneway_num: i8 = match oneway_raw {
+                            "yes" | "true" | "1" => 1,
+                            "-1" | "reverse" => -1,
+                            "no" | "false" | "0" => 0,
+                            _ if junction == "roundabout" || tipo_h == "motorway" => 1,
+                            _ => 0,
+                        };
+                        let geom_json = multilinestring_para_json(&rec, 6);
+                        rede_feats.push(json!({
+                            "type": "Feature",
+                            "properties": {
+                                "nome": tags.get("name").and_then(Value::as_str),
+                                "ref": tags.get("ref").and_then(Value::as_str),
+                                "tipo": tipo_h,
+                                "oneway": oneway_num,
+                            },
+                            "geometry": geom_json.clone(),
+                        }));
+                        if matches!(
+                            tipo_h,
+                            "motorway" | "trunk" | "primary" | "secondary" | "tertiary"
+                                | "motorway_link" | "trunk_link" | "primary_link"
+                        ) {
+                            vias_feats.push(json!({
                                 "type": "Feature",
                                 "properties": {
                                     "nome": tags.get("name").and_then(Value::as_str),
                                     "ref": tags.get("ref").and_then(Value::as_str),
-                                    "tipo": tipo_l,
+                                    "tipo": tipo_h,
+                                    "oneway": oneway_num,
                                 },
-                                "geometry": multilinestring_para_json(&rec, 6),
+                                "geometry": geom_json,
                             }));
                         }
                     }
@@ -1066,6 +1115,7 @@ fn provisionar_osm_e_saude(
     fs::write(&arq.equipamentos, serde_json::to_string(&json!({"type":"FeatureCollection","features":eq_feats}))?)?;
     fs::write(&arq.hidrografia, serde_json::to_string(&json!({"type":"FeatureCollection","features":hidro_feats}))?)?;
     fs::write(&arq.vias, serde_json::to_string(&json!({"type":"FeatureCollection","features":vias_feats}))?)?;
+    fs::write(&arq.rede_viaria, serde_json::to_string(&json!({"type":"FeatureCollection","features":rede_feats}))?)?;
 
     // Salva prefeitura descoberta (ou ponto representativo do municipio)
     let pref_final = prefeitura_osm.unwrap_or_else(|| {
@@ -1195,6 +1245,79 @@ fn traduzir_equip_osm(t: &str) -> &'static str {
         "protected_area" => "Área protegida",
         "spring" => "Nascente",
         _ => "Local",
+    }
+}
+
+/// Garante apenas a malha viaria completa (`rede_viaria_osm_<slug>.geojson`) para municipios ja existentes
+/// que ainda tinham somente as rodovias principais (`vias_osm_<slug>.geojson`).
+pub fn garantir_rede_viaria_osm(arq: &ArquivosMunicipio, limite: &MultiPolygon<f64>) {
+    if arq.rede_viaria.exists() && arq.rede_viaria.metadata().map(|m| m.len() > 256).unwrap_or(false) {
+        return;
+    }
+    let Some(bbox) = limite.bounding_rect() else { return };
+    let consulta = format!(
+        "[out:json][timeout:90];(\
+          way[\"highway\"~\"motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|pedestrian|footway|track|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link\"]({0},{1},{2},{3});\
+        );out geom tags;",
+        bbox.min().y,
+        bbox.min().x,
+        bbox.max().y,
+        bbox.max().x
+    );
+    let Ok(cli) = cliente_http(90) else { return };
+    let mut elementos = Vec::new();
+    for &url in OVERPASS_ENDPOINTS {
+        if let Ok(resp) = cli.post(url).form(&[("data", consulta.as_str())]).send() {
+            if let Ok(val) = resp.json::<Value>() {
+                if let Some(arr) = val.get("elements").and_then(Value::as_array) {
+                    elementos = arr.clone();
+                    break;
+                }
+            }
+        }
+    }
+    if elementos.is_empty() {
+        return;
+    }
+    let mut rede_feats = Vec::new();
+    for item in &elementos {
+        let tags = item.get("tags").unwrap_or(&Value::Null);
+        let Some(tipo_h) = tags.get("highway").and_then(Value::as_str) else { continue };
+        let Some(geom_arr) = item.get("geometry").and_then(Value::as_array) else { continue };
+        let coords: Vec<Coord<f64>> = geom_arr
+            .iter()
+            .filter_map(|p| Some(Coord { x: p.get("lon")?.as_f64()?, y: p.get("lat")?.as_f64()? }))
+            .collect();
+        if coords.len() >= 2 {
+            let rec = recortar_mls_no_limite(&MultiLineString(vec![LineString(coords)]), limite);
+            if !rec.0.is_empty() {
+                let oneway_raw = tags.get("oneway").and_then(Value::as_str).unwrap_or("");
+                let junction = tags.get("junction").and_then(Value::as_str).unwrap_or("");
+                let oneway_num: i8 = match oneway_raw {
+                    "yes" | "true" | "1" => 1,
+                    "-1" | "reverse" => -1,
+                    "no" | "false" | "0" => 0,
+                    _ if junction == "roundabout" || tipo_h == "motorway" => 1,
+                    _ => 0,
+                };
+                rede_feats.push(json!({
+                    "type": "Feature",
+                    "properties": {
+                        "nome": tags.get("name").and_then(Value::as_str),
+                        "ref": tags.get("ref").and_then(Value::as_str),
+                        "tipo": tipo_h,
+                        "oneway": oneway_num,
+                    },
+                    "geometry": multilinestring_para_json(&rec, 6),
+                }));
+            }
+        }
+    }
+    if !rede_feats.is_empty() {
+        let _ = fs::write(
+            &arq.rede_viaria,
+            serde_json::to_string(&json!({"type":"FeatureCollection","features":rede_feats})).unwrap_or_default(),
+        );
     }
 }
 

@@ -1,16 +1,8 @@
 /*
  * Mapa do painel (Leaflet): cria as camadas, aplica estilos e emite eventos.
- *
- *   const mapa = GeoAtlas.Painel.Mapa("mapa", dados, tematica, {
- *     aoPassar(tipo, objeto, evento), aoMover(evento), aoSair(tipo, objeto),
- *     aoClicar(tipo, objeto), aoCursor(lat, lon), aoEscala(metrosPorPixel)
- *   });
- *   mapa.sincronizar(estadoCamadas); mapa.estilizar({ modo, selecao, estilo, base });
- *
- * base   ∈ "neutro" | "satelite" | "topografico" | "cinza" | "ruas" | "carto"
- * estilo ∈ "geoatlas" | "calor" (cores dos setores)
- *
- * tipo ∈ "setor" | "ponto" | "hidrografia" | "via" | "faixa" | "alcance".
+ * Suporta:
+ *   - Cobertura dinamica por Raio Linear (1,5 km), Isocrona 15 min a pe (Tobler) e Isocrona 10 min Ambulancia;
+ *   - Camada raster de Uso e Cobertura do Solo (ESA WorldCover 10 m) alem de Relevo e Declividade.
  */
 GeoAtlas.Painel.Mapa = (elementoId, D, tematica, eventos) => {
   const { cssVar, tema } = GeoAtlas;
@@ -26,11 +18,11 @@ GeoAtlas.Painel.Mapa = (elementoId, D, tematica, eventos) => {
   });
 
   // Ordem de empilhamento das camadas.
-  ["fundo", "terreno", "mascara", "setores", "alcance", "faixa", "hidrografia", "vias", "limite", "pontos"].forEach((nome, i) => {
-    map.createPane(`p_${nome}`).style.zIndex = String(200 + i * 20 + (nome === "pontos" ? 300 : 0));
+  ["fundo", "terreno", "uso_solo", "mascara", "setores", "alcance", "faixa", "hidrografia", "vias", "limite", "simulacao", "pontos"].forEach((nome, i) => {
+    map.createPane(`p_${nome}`).style.zIndex = String(200 + i * 20 + (nome === "pontos" || nome === "simulacao" ? 300 : 0));
   });
 
-  let vista = { modo: "populacao", selecao: null, estilo: "geoatlas", base: "neutro" };
+  let vista = { modo: "populacao", selecao: null, estilo: "geoatlas", base: "neutro", modoAlcance: "caminhada" };
   const comFundo = () => vista.base !== "neutro";
   let realcado = null;
   const cor = {
@@ -39,12 +31,19 @@ GeoAtlas.Painel.Mapa = (elementoId, D, tematica, eventos) => {
       comFundo() ? "rgba(255,255,255,0.85)" : tema.atual() === "light" ? "rgba(17,16,16,0.28)" : "rgba(250,250,249,0.22)"
   };
 
-  // Liga eventos padronizados a uma camada vetorial.
   const interativo = (tipo, objeto, extra = {}) => ({
     mouseover: e => eventos.aoPassar(tipo, objeto, e.originalEvent),
     mousemove: e => eventos.aoMover(e.originalEvent),
     mouseout: () => eventos.aoSair(tipo, objeto),
-    click: e => { L.DomEvent.stop(e); eventos.aoClicar(tipo, objeto); },
+    click: e => {
+      if (modoCliqueSimulador) {
+        L.DomEvent.stop(e);
+        eventos.aoClicar("mapa_simulacao", e.latlng);
+        return;
+      }
+      L.DomEvent.stop(e);
+      eventos.aoClicar(tipo, objeto);
+    },
     ...extra
   });
 
@@ -71,19 +70,42 @@ GeoAtlas.Painel.Mapa = (elementoId, D, tematica, eventos) => {
     fundo.setUrl(base.url());
   };
 
-  // Terreno: imagens geradas a partir do DEM (relevo sombreado e declividade).
+  // Terreno (Copernicus GLO-30) + Uso do Solo (ESA WorldCover 10 m)
   const T = D.terreno;
+  const U = D.uso_solo;
   const hipsometria = T ? L.imageOverlay(T.hipsometria, T.limites, { pane: "p_terreno", opacity: 0.9 }) : L.layerGroup();
   const declividade = T ? L.imageOverlay(T.declividade, T.limites, { pane: "p_terreno", opacity: 0.78 }) : L.layerGroup();
+  const usoSolo = U && U.imagem ? L.imageOverlay(U.imagem, U.limites, { pane: "p_uso_solo", opacity: 0.84 }) : L.layerGroup();
 
-  // Areas de alcance (raio de cobertura) de saude e educacao.
-  const alcance = cat => L.geoJSON(D.cobertura[cat].area, {
-    pane: "p_alcance",
-    style: () => ({ color: tematica.corCategoria(cat), weight: 1.4, dashArray: "5 4", fillColor: tematica.corCategoria(cat), fillOpacity: 0.12 }),
-    onEachFeature: (_, camada) => camada.on(interativo("alcance", cat))
+  // Areas de alcance / isocronas de saude e educacao (atualizaveis ao trocar entre Raio / 15 min a pe / 10 min ambulancia)
+  const obterGeoAlcance = (cat, modoAlc) => {
+    const m = D.cobertura?.modos?.[modoAlc]?.[cat];
+    return m ? m.area : D.cobertura[cat].area;
+  };
+
+  const estiloAlcance = cat => ({
+    color: tematica.corCategoria(cat),
+    weight: vista.modoAlcance === "raio" ? 1.4 : 2.0,
+    dashArray: vista.modoAlcance === "raio" ? "5 4" : null,
+    fillColor: tematica.corCategoria(cat),
+    fillOpacity: vista.modoAlcance === "raio" ? 0.12 : 0.18
   });
-  const alcanceSaude = alcance("saude");
-  const alcanceEducacao = alcance("educacao");
+
+  const criarAlcance = cat => {
+    const grupo = L.geoJSON(obterGeoAlcance(cat, vista.modoAlcance), {
+      pane: "p_alcance",
+      style: () => estiloAlcance(cat),
+      onEachFeature: (_, camada) => camada.on(interativo("alcance", cat))
+    });
+    grupo.recarregarModo = modoAlc => {
+      grupo.clearLayers();
+      grupo.addData(obterGeoAlcance(cat, modoAlc));
+      grupo.setStyle(estiloAlcance(cat));
+    };
+    return grupo;
+  };
+  const alcanceSaude = criarAlcance("saude");
+  const alcanceEducacao = criarAlcance("educacao");
 
   // Mascara: escurece o entorno para destacar o municipio.
   const furos = D.limite.features.flatMap(f =>
@@ -93,13 +115,15 @@ GeoAtlas.Painel.Mapa = (elementoId, D, tematica, eventos) => {
     pane: "p_mascara", interactive: false, stroke: false
   });
 
+  const comRaster = () => map.hasLayer(usoSolo) || map.hasLayer(hipsometria) || map.hasLayer(declividade);
+
   const estiloSetor = s => {
     const sel = vista.selecao?.tipo === "setor" && vista.selecao.id === s.id;
     const hov = realcado === s.id;
+    const translucido = comFundo() || comRaster();
     return {
-      fillColor: tematica.corSetor(s, vista.modo, vista.estilo),
-      // Sobre mapa base os setores ficam translucidos para o fundo aparecer.
-      fillOpacity: comFundo() ? (sel ? 0.82 : hov ? 0.78 : 0.62) : sel ? 0.95 : hov ? 0.92 : 0.8,
+      fillColor: tematica.corSetor(s, vista.modo, vista.estilo, vista.modoAlcance),
+      fillOpacity: translucido ? (sel ? 0.76 : hov ? 0.7 : 0.45) : sel ? 0.95 : hov ? 0.92 : 0.8,
       color: sel || hov ? cssVar("--accent-highlight") : cor.bordaSetor(),
       weight: sel ? 2.6 : hov ? 2 : 0.8,
       opacity: 1
@@ -161,12 +185,11 @@ GeoAtlas.Painel.Mapa = (elementoId, D, tematica, eventos) => {
   }
 
   const camadas = {
-    fundo, hipsometria, declividade, mascara, setores,
+    fundo, hipsometria, declividade, uso_solo: usoSolo, mascara, setores,
     alcance_saude: alcanceSaude, alcance_educacao: alcanceEducacao,
     faixa, hidrografia, vias, limite, ...pontos
   };
 
-  // ------------------------------------------------------------- estilos
   function estilizarPontos() {
     for (const { marcador, ponto } of marcadores.values()) {
       if (!marcador.setStyle) continue;
@@ -185,7 +208,6 @@ GeoAtlas.Painel.Mapa = (elementoId, D, tematica, eventos) => {
     if (vista.selecao?.tipo === "setor") porSetor.get(vista.selecao.id)?.bringToFront();
   }
 
-  // ------------------------------------------------------------ enquadrar
   function margens() {
     if (innerWidth <= 640) return { paddingTopLeft: [24, 70], paddingBottomRight: [24, innerHeight * 0.45] };
     const lateral = parseFloat(cssVar("--sidebar-w")) || 340;
@@ -198,17 +220,28 @@ GeoAtlas.Painel.Mapa = (elementoId, D, tematica, eventos) => {
     return map.unproject(map.project(latlng, zoom).subtract(desloc), zoom);
   }
 
+  let modoCliqueSimulador = false;
+  const grupoSimulacao = L.layerGroup().addTo(map);
+
   map.on("mousemove", e => eventos.aoCursor(e.latlng.lat, e.latlng.lng));
   map.on("zoomend moveend", () => {
     const c = map.getCenter();
     eventos.aoEscala((40075016.686 * Math.cos((c.lat * Math.PI) / 180)) / Math.pow(2, map.getZoom() + 8));
   });
-  map.on("click", () => eventos.aoClicar("vazio", null));
+  map.on("click", e => {
+    if (modoCliqueSimulador) eventos.aoClicar("mapa_simulacao", e.latlng);
+    else eventos.aoClicar("vazio", null);
+  });
 
   return {
     map,
     sincronizar(estado) {
       vista.base = estado.base || "neutro";
+      if (estado.modo_alcance && estado.modo_alcance !== vista.modoAlcance) {
+        vista.modoAlcance = estado.modo_alcance;
+        alcanceSaude.recarregarModo(vista.modoAlcance);
+        alcanceEducacao.recarregarModo(vista.modoAlcance);
+      }
       atualizarFundo();
       const ligados = { ...estado, fundo: comFundo() };
       for (const [chave, camada] of Object.entries(camadas)) {
@@ -221,15 +254,20 @@ GeoAtlas.Painel.Mapa = (elementoId, D, tematica, eventos) => {
       trazerSelecao();
     },
     estilizar(novaVista = {}) {
+      const mudouAlcance = novaVista.modoAlcance && novaVista.modoAlcance !== vista.modoAlcance;
       vista = { ...vista, ...novaVista };
+      if (mudouAlcance) {
+        alcanceSaude.recarregarModo(vista.modoAlcance);
+        alcanceEducacao.recarregarModo(vista.modoAlcance);
+      }
       setores.setStyle(f => estiloSetor(f.properties));
       faixa.setStyle({ color: cssVar("--warning"), fillColor: cssVar("--warning") });
       hidrografia.setStyle({ color: cssVar("--accent-highlight") });
       vias.setStyle({ color: cor.linha() });
       limiteHalo.setStyle({ color: cssVar("--surface-bg") });
       limiteLinha.setStyle({ color: cssVar("--text-primary") });
-      alcanceSaude.setStyle({ color: tematica.corCategoria("saude"), fillColor: tematica.corCategoria("saude") });
-      alcanceEducacao.setStyle({ color: tematica.corCategoria("educacao"), fillColor: tematica.corCategoria("educacao") });
+      alcanceSaude.setStyle(estiloAlcance("saude"));
+      alcanceEducacao.setStyle(estiloAlcance("educacao"));
       atualizarFundo();
       estilizarPontos();
       trazerSelecao();
@@ -256,9 +294,60 @@ GeoAtlas.Painel.Mapa = (elementoId, D, tematica, eventos) => {
     enquadrarFeicoes(feicoes) {
       map.flyToBounds(L.geoJSON({ type: "FeatureCollection", features: feicoes }).getBounds(), { ...margens(), maxZoom: 15, duration: 0.8 });
     },
-    /** Credito do mapa base ativo (para a barra de status). */
     atribuicaoBase: () => BASES[vista.base]?.atribuicao || "",
     aproximar: () => map.zoomIn(),
-    afastar: () => map.zoomOut()
+    afastar: () => map.zoomOut(),
+    definirCursorSimulacao(ligado) {
+      modoCliqueSimulador = !!ligado;
+      map.getContainer().classList.toggle("is-simulando-clique", modoCliqueSimulador);
+    },
+    desenharSimulacao(propostas, resumoSim) {
+      grupoSimulacao.clearLayers();
+      if (!propostas || !propostas.length) return;
+
+      for (const cat of ["saude", "educacao"]) {
+        const res = resumoSim?.[cat];
+        if (!res?.temNovas) continue;
+        const corCat = tematica.corCategoria(cat);
+        if (res.feicoesAlcanceNovas?.length) {
+          L.geoJSON({ type: "FeatureCollection", features: res.feicoesAlcanceNovas }, {
+            pane: "p_simulacao",
+            interactive: false,
+            style: () => ({ color: corCat, weight: 3.2, opacity: 0.85, dashArray: "6 4", lineCap: "round" })
+          }).addTo(grupoSimulacao);
+        }
+      }
+
+      propostas.forEach((p, idx) => {
+        const corCat = tematica.corCategoria(p.cat);
+        const res = resumoSim?.[p.cat];
+        if (res && !res.usarGrafo && res.raioVisualM) {
+          L.circle([p.lat, p.lon], {
+            pane: "p_simulacao",
+            interactive: false,
+            radius: res.raioVisualM,
+            color: corCat,
+            weight: 1.8,
+            dashArray: "6 4",
+            fillColor: corCat,
+            fillOpacity: 0.14
+          }).addTo(grupoSimulacao);
+        }
+        const sigla = p.cat === "saude" ? "UBS+" : "EDU+";
+        const icone = L.divIcon({
+          className: "",
+          html: `<div class="geopro-sim-pin" style="--sim-cor:${corCat}"><span>${sigla}</span></div><div class="geopro-sim-label">${GeoAtlas.esc(p.rotulo)}</div>`,
+          iconSize: [30, 30],
+          iconAnchor: [15, 15]
+        });
+        const mk = L.marker([p.lat, p.lon], { pane: "p_simulacao", icon: icone });
+        mk.on("click", e => {
+          L.DomEvent.stop(e);
+          eventos.aoClicar("remover_simulacao", p);
+        });
+        mk.bindTooltip(`${GeoAtlas.esc(p.rotulo)} · clique para remover`, { direction: "top", offset: [0, -14] });
+        mk.addTo(grupoSimulacao);
+      });
+    }
   };
 };

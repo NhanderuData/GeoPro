@@ -338,7 +338,7 @@ fn dist_ponto_segmento_sq(px: f64, py: f64, ax: f64, ay: f64, bx: f64, by: f64) 
 }
 
 /// Extrai aneis fechados validos (exteriores e furos) de uma mascara booleana h x w em coordenadas UTM.
-fn mascara_para_multipolygon_utm(
+pub(crate) fn mascara_para_multipolygon_utm(
     masc: &[bool],
     h: usize,
     w: usize,
