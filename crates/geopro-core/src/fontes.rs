@@ -59,6 +59,8 @@ pub struct FeicaoLinear {
     pub nome: Option<String>,
     pub referencia: Option<String>,
     pub tipo: Option<String>,
+    /// Sentido de circulacao OSM: `1` (direto), `-1` (inverso), `0` (mao dupla)
+    pub oneway: Option<i8>,
     pub comprimento_km: f64,
     pub geometria: MultiLineString<f64>,
 }
@@ -318,10 +320,20 @@ pub fn ler_linhas_recortadas(
                 let s = str_prop(props, k);
                 if s.is_empty() { None } else { Some(s) }
             };
+            let oneway = match props.get("oneway") {
+                Some(Value::Number(n)) => n.as_i64().map(|v| v.clamp(-1, 1) as i8),
+                Some(Value::String(s)) => match s.trim().to_lowercase().as_str() {
+                    "yes" | "true" | "1" => Some(1),
+                    "-1" | "reverse" => Some(-1),
+                    _ => Some(0),
+                },
+                _ => Some(0),
+            };
             saida.push(FeicaoLinear {
                 nome: opt_str("nome"),
                 referencia: opt_str("ref"),
                 tipo: opt_str("tipo"),
+                oneway,
                 comprimento_km: comp_km,
                 geometria: recortada,
             });

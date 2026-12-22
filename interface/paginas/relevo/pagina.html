@@ -22,6 +22,7 @@
       </div>
       <div class="atlas-header-right">
         <!--@componente camadas/botao-->
+        <!--@componente exportar/botao-->
         <!--@componente cabecalho/acoes-->
         <!--@componente login/botao-->
       </div>
@@ -32,8 +33,35 @@
     <aside class="atlas-sidebar">
       <!--@componente inspetor-->
       <section class="atlas-card is-flexible is-scroll">
+        <div class="atlas-card-title"><span>Pintura da superfície 3D</span></div>
+        <div class="atlas-mode-tabs is-compact is-stretch" id="pintura3d" role="tablist" aria-label="Pintura da superfície 3D">
+          <button type="button" role="tab" data-valor="altitude" aria-selected="true">Altitude</button>
+          <button type="button" role="tab" data-valor="declividade">Declividade</button>
+          <button type="button" role="tab" data-valor="uso_solo" id="abaPinturaUso">Uso do solo</button>
+        </div>
+
         <div class="atlas-card-title"><span>Exagero vertical</span><span class="atlas-directory-meta" id="exageroRotulo"></span></div>
         <div class="atlas-mode-tabs is-compact is-stretch" id="exagero" role="tablist" aria-label="Exagero vertical"></div>
+
+        <div class="relevo-tool-box" id="boxPerfil">
+          <div class="relevo-tool-head">
+            <span>📐 Perfil Topográfico & Visada (A → B)</span>
+            <button type="button" class="relevo-mini-btn" id="btnPerfilLimpar" hidden>Limpar</button>
+          </div>
+          <button type="button" class="relevo-action-btn" id="btnPerfilIniciar">✂️ Traçar linha A → B no terreno 3D</button>
+          <div class="relevo-tool-hint" id="perfilStatus">Clique para escolher dois pontos sobre o relevo e analisar desnível, rampa máxima e visada direta (torre/adutora).</div>
+          <div id="perfilResultado" hidden></div>
+        </div>
+
+        <div class="relevo-tool-box">
+          <div class="relevo-tool-head">
+            <span>🌊 Simulador de Cota de Cheia</span>
+            <span class="atlas-directory-meta" id="cheiaRotulo">Desligado</span>
+          </div>
+          <input type="range" id="sliderCheia" class="relevo-slider" min="0" max="25" step="0.5" value="0" aria-label="Lâmina d'água acima da calha">
+          <div class="relevo-tool-hint" id="cheiaResumo">Arraste para simular elevação do nível d'água (+0,5 m a +25 m acima dos fundos de vale).</div>
+        </div>
+
         <div class="atlas-card-title"><span>Distribuição altimétrica</span><span class="atlas-directory-meta" id="histogramaRotulo"></span></div>
         <div id="histograma"></div>
         <div class="atlas-card-title"><span>Pontos notáveis</span></div>

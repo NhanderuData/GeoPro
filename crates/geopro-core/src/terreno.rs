@@ -166,6 +166,7 @@ fn classe_declividade_idx(pct: f64) -> usize {
 pub struct ResultadoTerreno2D {
     pub json_terreno: Value,
     pub zonal_setores: Vec<(Option<f64>, Option<f64>)>,
+    pub dem_recorte: RecorteDem,
 }
 
 /// Monta todas as camadas raster e estatisticas zonais do terreno para o Painel 2D.
@@ -371,5 +372,6 @@ pub fn montar_camadas_terreno_2d(
     Ok(ResultadoTerreno2D {
         json_terreno,
         zonal_setores,
+        dem_recorte: recorte,
     })
 }

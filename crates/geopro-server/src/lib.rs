@@ -17,6 +17,7 @@ use geopro_core::{
     entrada::montar_dados_entrada,
     fontes::ler_limite,
     painel::montar_dados_painel,
+    relatorio::{gerar_csv_setores, gerar_geojson_setores_qgis, gerar_html_relatorio_executivo},
     relevo::montar_dados_relevo,
 };
 use rand::RngCore;
@@ -559,6 +560,85 @@ async fn api_dados_relevo(
     }
 }
 
+async fn rota_relatorio_padrao(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    if extrair_usuario_cookie(&headers, &state.segredo_hmac).is_none() {
+        return Redirect::to("/login").into_response();
+    }
+    match obter_ou_calcular_dados(&state, SLUG_PADRAO.to_string(), None, "painel").await {
+        Ok((_, d)) => Html(gerar_html_relatorio_executivo(&d)).into_response(),
+        Err(e) => (StatusCode::NOT_FOUND, format!("Relatorio indisponivel: {e}")).into_response(),
+    }
+}
+
+async fn rota_relatorio_municipio(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(slug): AxumPath<String>,
+    Query(q): Query<FiltroUfQuery>,
+) -> Response {
+    if extrair_usuario_cookie(&headers, &state.segredo_hmac).is_none() {
+        return Redirect::to("/login").into_response();
+    }
+    match obter_ou_calcular_dados(&state, slug, q.uf, "painel").await {
+        Ok((_, d)) => Html(gerar_html_relatorio_executivo(&d)).into_response(),
+        Err(e) => (StatusCode::NOT_FOUND, format!("Relatorio indisponivel: {e}")).into_response(),
+    }
+}
+
+async fn api_exportar_csv_setores(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(slug): AxumPath<String>,
+    Query(q): Query<FiltroUfQuery>,
+) -> Response {
+    if extrair_usuario_cookie(&headers, &state.segredo_hmac).is_none() {
+        return (StatusCode::UNAUTHORIZED, Json(json!({"erro": "Nao autenticado"}))).into_response();
+    }
+    match obter_ou_calcular_dados(&state, slug, q.uf, "painel").await {
+        Ok((slug_real, d)) => {
+            let csv = gerar_csv_setores(&d);
+            let disp = format!("attachment; filename=\"setores_censo2022_{slug_real}.csv\"");
+            (
+                StatusCode::OK,
+                [
+                    (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
+                    (header::CONTENT_DISPOSITION, disp),
+                ],
+                csv,
+            )
+                .into_response()
+        }
+        Err(e) => (StatusCode::NOT_FOUND, Json(json!({"erro": e}))).into_response(),
+    }
+}
+
+async fn api_exportar_geojson_setores(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(slug): AxumPath<String>,
+    Query(q): Query<FiltroUfQuery>,
+) -> Response {
+    if extrair_usuario_cookie(&headers, &state.segredo_hmac).is_none() {
+        return (StatusCode::UNAUTHORIZED, Json(json!({"erro": "Nao autenticado"}))).into_response();
+    }
+    match obter_ou_calcular_dados(&state, slug, q.uf, "painel").await {
+        Ok((slug_real, d)) => {
+            let geo = gerar_geojson_setores_qgis(&d, &slug_real);
+            let disp = format!("attachment; filename=\"setores_{slug_real}_qgis.geojson\"");
+            (
+                StatusCode::OK,
+                [
+                    (header::CONTENT_TYPE, "application/geo+json; charset=utf-8".to_string()),
+                    (header::CONTENT_DISPOSITION, disp),
+                ],
+                serde_json::to_string_pretty(&geo).unwrap_or_else(|_| "{}".into()),
+            )
+                .into_response()
+        }
+        Err(e) => (StatusCode::NOT_FOUND, Json(json!({"erro": e}))).into_response(),
+    }
+}
+
 async fn api_limpar_cache(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let Some(conta) = extrair_usuario_cookie(&headers, &state.segredo_hmac) else {
         return (StatusCode::UNAUTHORIZED, Json(json!({"erro": "Nao autenticado"}))).into_response();
@@ -578,8 +658,10 @@ pub fn criar_router(state: AppState) -> Router {
         .route("/login", get(rota_login_get))
         .route("/painel", get(rota_painel_padrao))
         .route("/relevo", get(rota_relevo_padrao))
+        .route("/relatorio", get(rota_relatorio_padrao))
         .route("/m/:slug/painel", get(rota_painel_municipio))
         .route("/m/:slug/relevo", get(rota_relevo_municipio))
+        .route("/m/:slug/relatorio", get(rota_relatorio_municipio))
         .route("/api/health", get(api_health))
         .route("/api/auth/login", post(api_login))
         .route("/api/auth/logout", post(api_logout))
@@ -588,6 +670,8 @@ pub fn criar_router(state: AppState) -> Router {
         .route("/api/municipios", get(api_municipios))
         .route("/api/municipios/:slug/painel", get(api_dados_painel))
         .route("/api/municipios/:slug/relevo", get(api_dados_relevo))
+        .route("/api/municipios/:slug/setores.csv", get(api_exportar_csv_setores))
+        .route("/api/municipios/:slug/setores.geojson", get(api_exportar_geojson_setores))
         .route("/api/cache/limpar", post(api_limpar_cache))
         .nest_service("/dados", ServeDir::new(pasta_dados))
         .layer(CompressionLayer::new())

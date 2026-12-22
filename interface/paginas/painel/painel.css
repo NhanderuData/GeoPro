@@ -2,6 +2,15 @@
 .leaflet-container { background: transparent; font: inherit; outline: none; }
 .leaflet-interactive:focus { outline: none; }
 
+/* Abas tematicas com rolagem horizontal suave em telas intermediarias */
+.geopro-tabs-scroll {
+  max-width: min(64vw, 960px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.geopro-tabs-scroll::-webkit-scrollbar { display: none; }
+.geopro-tabs-scroll button { padding: 0 11px; font-size: 11.5px; }
+
 /* Marcador da Prefeitura. */
 .geopro-pin {
   display: grid;
@@ -27,3 +36,258 @@
   font: 600 11px/1.2 var(--font-ui);
   white-space: nowrap;
 }
+
+/* Seletor rapido de modalidade de isocrona / alcance no inspetor */
+.geopro-iso-box {
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.geopro-iso-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font: 600 11px/1.2 var(--font-ui);
+  color: var(--text-secondary);
+}
+
+.geopro-iso-pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.geopro-iso-pill {
+  all: unset;
+  cursor: pointer;
+  text-align: center;
+  padding: 5px 4px;
+  border-radius: 7px;
+  font: 500 10.5px/1.2 var(--font-ui);
+  color: var(--text-muted);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  transition: all 0.14s var(--curve-std);
+}
+
+.geopro-iso-pill:hover { color: var(--text-primary); border-color: var(--border-medium); }
+.geopro-iso-pill.is-active {
+  color: var(--text-primary);
+  background: var(--accent-soft);
+  border-color: var(--accent-highlight);
+  font-weight: 600;
+}
+
+/* Piramide Etaria Censo 2022 e barra de Uso do Solo */
+.geopro-sec-card {
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.geopro-sec-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font: 600 11px/1.2 var(--font-ui);
+  color: var(--text-secondary);
+}
+
+.geopro-sec-title small {
+  font-weight: 400;
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+
+.geopro-piramide {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5px;
+  margin-top: 2px;
+}
+
+.geopro-pir-row {
+  display: grid;
+  grid-template-columns: 1fr 38px 1fr;
+  align-items: center;
+  gap: 5px;
+  font: 500 9.5px/1.1 var(--font-mono);
+  color: var(--text-dim);
+}
+
+.geopro-pir-lbl { text-align: center; }
+.geopro-pir-side {
+  height: 7px;
+  display: flex;
+  align-items: center;
+}
+.geopro-pir-side.is-masc { justify-content: flex-end; }
+.geopro-pir-side.is-fem { justify-content: flex-start; }
+
+.geopro-pir-bar {
+  height: 100%;
+  border-radius: 2px;
+  min-width: 1.5px;
+}
+.geopro-pir-side.is-masc .geopro-pir-bar { background: #38bdf8; }
+.geopro-pir-side.is-fem .geopro-pir-bar { background: #f472b6; }
+
+.geopro-pir-leg {
+  display: flex;
+  justify-content: space-between;
+  font: 500 10px/1.2 var(--font-ui);
+  color: var(--text-muted);
+  padding-top: 3px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Barra empilhada de Uso e Cobertura do Solo + APP */
+.geopro-stack-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-hover);
+  gap: 1px;
+}
+.geopro-stack-bar > i { display: block; height: 100%; }
+
+.geopro-uso-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  font: 500 10.5px/1.3 var(--font-ui);
+  color: var(--text-muted);
+}
+.geopro-uso-tags span { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Simulador Interativo "Onde Construir?" */
+.leaflet-container.is-simulando-clique,
+.leaflet-container.is-simulando-clique .leaflet-interactive {
+  cursor: crosshair !important;
+}
+
+.geopro-sim-pin {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--sim-cor, #22c55e);
+  color: #fff;
+  font: 700 9.5px/1 var(--font-ui);
+  box-shadow: 0 0 0 3px var(--surface-bg), 0 0 0 5px var(--sim-cor, #22c55e), 0 8px 20px rgba(0, 0, 0, 0.55);
+  animation: geopro-pulse-sim 1.8s ease-in-out infinite;
+}
+
+@keyframes geopro-pulse-sim {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.09); }
+}
+
+.geopro-sim-label {
+  position: absolute;
+  left: 36px;
+  top: 4px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--surface-glass);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font: 600 10.5px/1.2 var(--font-ui);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.geopro-sim-card {
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-medium);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.geopro-sim-card.is-armed {
+  border-color: var(--accent-highlight);
+  box-shadow: 0 0 0 1px var(--accent-soft);
+}
+
+.geopro-sim-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.geopro-sim-btn {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font: 600 11px/1.2 var(--font-ui);
+  background: var(--surface-card);
+  border: 1px solid var(--border-medium);
+  color: var(--text-primary);
+  text-align: center;
+  transition: all 0.14s var(--curve-std);
+}
+.geopro-sim-btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+.geopro-sim-btn.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent-highlight);
+  color: var(--accent-highlight);
+}
+.geopro-sim-btn.is-magic {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.55);
+}
+.geopro-sim-btn.is-magic:hover { border-color: #22c55e; }
+
+.geopro-sim-gain {
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(34, 197, 94, 0.11);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  font: 500 11px/1.38 var(--font-ui);
+  color: var(--text-secondary);
+}
+.geopro-sim-gain b { color: #4ade80; }
+
+.geopro-sim-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.geopro-sim-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: var(--surface-card);
+  font: 500 10.5px/1.2 var(--font-ui);
+}
+.geopro-sim-del {
+  all: unset;
+  cursor: pointer;
+  color: var(--text-dim);
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+.geopro-sim-del:hover { color: var(--danger); background: var(--surface-hover); }

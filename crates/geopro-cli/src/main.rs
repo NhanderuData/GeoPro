@@ -9,6 +9,7 @@ use geopro_core::{
     config::{CaminhosProjeto, SLUG_PADRAO},
     entrada::gerar_entrada_estatica,
     painel::gerar_painel_estatico,
+    relatorio::gerar_arquivos_relatorio_e_exportacao,
     relevo::gerar_relevo_estatico,
 };
 use tracing_subscriber::EnvFilter;
@@ -42,6 +43,8 @@ enum Comando {
     Relevo,
     /// Gera apenas a tela de entrada
     Entrada,
+    /// Gera o Laudo / Relatorio Executivo Municipal (A4/PDF) + Planilha CSV Excel + GeoJSON QGIS
+    Relatorio,
     /// Forca o redownload/atualizacao dos dados da web (IBGE, GeoPackage, CNES e OSM)
     Atualizar,
     /// Inicia o servidor web escalavel (qualquer cidade do Brasil acessivel sob demanda em /m/<cidade>/painel)
@@ -107,6 +110,7 @@ async fn main() -> Result<()> {
             gerar_entrada_estatica(&caminhos, &meta.slug)?;
             gerar_painel_estatico(&caminhos, &meta.slug)?;
             gerar_relevo_estatico(&caminhos, &meta.slug)?;
+            gerar_arquivos_relatorio_e_exportacao(&caminhos, &meta.slug)?;
             println!(
                 "Concluido para {} ({}) em {:.2}s (Rust + Rayon).",
                 meta.nome,
@@ -125,6 +129,10 @@ async fn main() -> Result<()> {
         Comando::Entrada => {
             let meta = garantir_dados_municipio(&caminhos, &cli.municipio, cli.uf.as_deref(), false)?;
             gerar_entrada_estatica(&caminhos, &meta.slug)?;
+        }
+        Comando::Relatorio => {
+            let meta = garantir_dados_municipio(&caminhos, &cli.municipio, cli.uf.as_deref(), false)?;
+            gerar_arquivos_relatorio_e_exportacao(&caminhos, &meta.slug)?;
         }
         Comando::Atualizar => {
             let meta = garantir_dados_municipio(&caminhos, &cli.municipio, cli.uf.as_deref(), true)?;
